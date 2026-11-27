@@ -500,10 +500,10 @@ class MainActivity : ComponentActivity() {
         val buttons=row()
         micButton=smallAction("Mute",R.drawable.ic_mic){mic=!mic;audioTrack?.setEnabled(mic);micButton.text=if(mic)"Mute" else "Unmute";micButton.alpha=if(mic)1f else 0.65f}
         cameraButton=smallAction("Camera",R.drawable.ic_video){
-            if(sharing){toast("Stop screen sharing before changing camera.");return@button}
+            if(sharing){toast("Stop screen sharing before changing camera.");return@smallAction}
             setCamera(!camera)
         }
-        val flip=smallAction("Flip",R.drawable.ic_flip){if(!cameraRunning||sharing){toast("Turn on the camera first.");return@button};cameraCapturer?.switchCamera(object:CameraVideoCapturer.CameraSwitchHandler{
+        val flip=smallAction("Flip",R.drawable.ic_flip){if(!cameraRunning||sharing){toast("Turn on the camera first.");return@smallAction};cameraCapturer?.switchCamera(object:CameraVideoCapturer.CameraSwitchHandler{
             override fun onCameraSwitchDone(isFrontCamera:Boolean){handler.post{if(viewReady){front=isFrontCamera;selfView.setMirror(front)}}}
             override fun onCameraSwitchError(error:String){handler.post{toast(error)}}
         })}
