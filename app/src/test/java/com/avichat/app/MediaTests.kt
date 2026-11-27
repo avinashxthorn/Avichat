@@ -20,5 +20,6 @@ class MediaTests{
         target.position(2);PcmMix.add(target,src,4,1f)
         assertEquals(32767,target.getShort(0).toInt());assertEquals(-32768,target.getShort(2).toInt());assertEquals(123,target.getShort(4).toInt());assertEquals(2,target.position())
     }
+    @Test fun shortArrayMixer(){val target=ByteBuffer.allocateDirect(4).order(ByteOrder.LITTLE_ENDIAN);target.putShort(0,30000.toShort());target.putShort(2,(-100).toShort());PcmMix.addSamples(target,shortArrayOf(20000,-200),2,0.5f);assertEquals(32767,target.getShort(0).toInt());assertEquals(-200,target.getShort(2).toInt())}
     @Test fun partialAudio(){val target=ByteBuffer.allocateDirect(4).order(ByteOrder.LITTLE_ENDIAN);target.putShort(0,100.toShort());target.putShort(2,200.toShort());PcmMix.add(target,byteArrayOf(100,0,50),3,0.5f);assertEquals(150,target.getShort(0).toInt());assertEquals(200,target.getShort(2).toInt())}
 }

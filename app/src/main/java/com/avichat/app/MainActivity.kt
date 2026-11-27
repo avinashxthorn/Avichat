@@ -16,7 +16,6 @@ import android.widget.*
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
-import android.content.res.Configuration
 import android.util.DisplayMetrics
 import livekit.org.webrtc.*
 import livekit.org.webrtc.audio.JavaAudioDeviceModule
@@ -93,12 +92,11 @@ class MainActivity : ComponentActivity() {
         if(allowed()) work?.invoke() else if(::status.isInitialized) status.text="Camera and microphone permissions are needed."
     }
     private val projection=registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        capturePending=false
         val data=result.data
         if(result.resultCode==RESULT_OK && data!=null && connected) {
             val id=generation
-            startServiceForCall(true) { if(id==generation && connected) startSharing(data) }
-        } else { if(viewReady)shareButton.isEnabled=connected||sharing; toast("Screen sharing cancelled.") }
+            startServiceForCall(true) { capturePending=false; if(id==generation && connected) startSharing(data) else { CallService.current?.updateMode(false); if(viewReady)shareButton.isEnabled=connected||sharing } }
+        } else { capturePending=false; if(viewReady)shareButton.isEnabled=connected||sharing; toast("Screen sharing cancelled.") }
     }
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)

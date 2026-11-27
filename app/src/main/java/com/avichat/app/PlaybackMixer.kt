@@ -13,7 +13,7 @@ import java.nio.ByteOrder
 /** Called on WebRTC audio thread, externally serialized with close(). No blocking reads. */
 class PlaybackMixer(private val projection:MediaProjection,private val report:(String)->Unit){
     private var record:AudioRecord?=null
-    private var scratch=ByteArray(0)
+    private var scratch=ShortArray(0)
     private var attempted=false
     private var closed=false
     private var currentRate=0
@@ -47,12 +47,13 @@ class PlaybackMixer(private val projection:MediaProjection,private val report:(S
         if(!attempted){attempted=true;if(!open(rate,channels))return}
         val source=record?:return
         try{
-            if(scratch.size<bytes)scratch=ByteArray(bytes)
-            val count=source.read(scratch,0,bytes,AudioRecord.READ_NON_BLOCKING)
-            if(count>0){readErrors=0;PcmMix.add(buffer,scratch,minOf(count,bytes),0.55f)}
+            val samples=bytes/2
+            if(scratch.size<samples)scratch=ShortArray(samples)
+            val count=source.read(scratch,0,samples,AudioRecord.READ_NON_BLOCKING)
+            if(count>0){readErrors=0;PcmMix.addSamples(buffer,scratch,minOf(count,samples),0.55f)}
             else if(count<0&&++readErrors>=3){releaseRecord();report("Playback audio stopped. Stop and restart screen sharing to retry.")}
         }catch(e:Exception){releaseRecord();report("Playback audio unavailable. Voice remains connected.")}
     }
     private fun releaseRecord(){val old=record;record=null;runCatching{old?.stop()};runCatching{old?.release()}}
-    fun close(){closed=true;releaseRecord();scratch=ByteArray(0)}
+    fun close(){closed=true;releaseRecord();scratch=ShortArray(0)}
 }
