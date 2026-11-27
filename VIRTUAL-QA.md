@@ -1,0 +1,5 @@
+# Virtual device QA
+
+This separate GitHub Actions workflow runs an Android 14 x86_64 virtual phone, installs the current app and instrumentation package, verifies home/join navigation, generates a real invitation file, creates a second native WebRTC peer within the emulator, imports its answer using the actual app intent, waits for ICE connection and decoded camera frames, toggles mute/camera and ends the call.
+
+It tests an actual virtual Android runtime, not only the JVM. The second peer runs on the same virtual device; it does not simulate two unrelated carrier networks. Audio quality, movie screen capture and playback audio, real-device rotation/thermal behavior and long-distance NAT/TURN traversal are not established by this test. The app protects its window from screenshots, so UI automation uses accessibility nodes instead of claiming visual screenshot verification. Logs are saved as a QA artifact. Android emulator testing requires available KVM, and emulator camera/codec differences may cause a failure even when physical devices work.
