@@ -15,6 +15,8 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.util.UUID
+import androidx.core.content.FileProvider
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
@@ -79,6 +81,34 @@ class VirtualPhoneTest {
             assertFalse("Invitation file cleared at end of call",file.exists())
         }finally{peer.close()}
     }
+    @Test fun partnerJoinsFromInvitationFile(){
+        val peer=VirtualPeer(context)
+        try{
+            val session=UUID.randomUUID().toString()
+            val offer=Pairing.encode("offer",session,peer.offer())
+            val folder=File(context.cacheDir,"invitations").apply{mkdirs()}
+            val invite=File(folder,"partner-invitation.avichat").apply{writeText(offer)}
+            val uri=FileProvider.getUriForFile(context,context.packageName+".invites",invite)
+            context.startActivity(Intent(context,MainActivity::class.java)
+                .setAction(Intent.ACTION_VIEW).setDataAndType(uri,"application/vnd.avichat.invitation")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION))
+            tap("Join")
+            tap("Send reply",60000)
+            val reply=File(folder,"AviChat-reply.avichat")
+            val deadline=SystemClock.elapsedRealtime()+10000
+            while(!reply.exists()&&SystemClock.elapsedRealtime()<deadline)SystemClock.sleep(200)
+            assertTrue("Joining phone produced reply",reply.isFile)
+            val code=Pairing.decode(reply.readText(),"answer")
+            assertEquals("Reply belongs to invitation",session,code.session)
+            device.pressBack()
+            peer.acceptAnswer(code)
+            assertTrue("Joining phone and inviter connected",peer.connected.await(60,TimeUnit.SECONDS))
+            waitText("Watch together",30000)
+            assertTrue("Inviter received camera frames from joining phone",peer.frames.await(30,TimeUnit.SECONDS))
+            tap("End")
+            waitText("New video call")
+        }finally{peer.close()}
+    }
     private class VirtualPeer(context:Context) {
         val connected=CountDownLatch(1)
         val frames=CountDownLatch(1)
@@ -121,6 +151,18 @@ class VirtualPhoneTest {
             assertTrue("SDP callback timed out",latch.await(20,TimeUnit.SECONDS))
             assertNull("SDP operation failed",failure.get())
             return result.get()
+        }
+        fun offer():String{
+            val direction=RtpTransceiver.RtpTransceiverDirection.RECV_ONLY
+            connection.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_VIDEO,RtpTransceiver.RtpTransceiverInit(direction))
+            connection.addTransceiver(MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO,RtpTransceiver.RtpTransceiverInit(direction))
+            val sdp=step{connection.createOffer(it,MediaConstraints())}?:error("No offer SDP")
+            step{connection.setLocalDescription(it,sdp)}
+            assertTrue("Inviter ICE completed",gathering.await(30,TimeUnit.SECONDS))
+            return connection.localDescription.description
+        }
+        fun acceptAnswer(answer:Pairing.Code){
+            step{connection.setRemoteDescription(it,SessionDescription(SessionDescription.Type.ANSWER,answer.sdp))}
         }
         fun answer(offer:Pairing.Code):String{
             step{connection.setRemoteDescription(it,SessionDescription(SessionDescription.Type.OFFER,offer.sdp))}
