@@ -5,6 +5,11 @@ import android.annotation.SuppressLint
 import android.content.*
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import android.graphics.drawable.RippleDrawable
 import android.content.res.ColorStateList
 import android.net.Uri
@@ -27,12 +32,12 @@ import livekit.org.webrtc.audio.JavaAudioDeviceModule
 import java.util.UUID
 
 class MainActivity : ComponentActivity() {
-    private val bg=Color.parseColor("#F5F7FA")
-    private val panel=Color.parseColor("#E7EDF4")
-    private val ink=Color.parseColor("#14233A")
-    private val muted=Color.parseColor("#5F7187")
-    private val accent=Color.parseColor("#1264E8")
-    private val red=Color.parseColor("#D9364D")
+    private val bg=Color.parseColor("#F6F5F2")
+    private val panel=Color.parseColor("#E9E8E5")
+    private val ink=Color.parseColor("#172B2A")
+    private val muted=Color.parseColor("#586966")
+    private val accent=Color.parseColor("#006A60")
+    private val red=Color.parseColor("#D5494D")
     private val handler=Handler(Looper.getMainLooper())
     private var factory:PeerConnectionFactory?=null
     private var egl:EglBase?=null
@@ -106,12 +111,16 @@ class MainActivity : ComponentActivity() {
     private var viewReady=false
     private var incomingDialog:android.app.AlertDialog?=null
     private val white=Color.WHITE
-    private val callBg=Color.parseColor("#0C1421")
-    private val callPanel=Color.parseColor("#273447")
+    private val mint=Color.parseColor("#D7F0E4")
+    private val line=Color.parseColor("#DBE1DB")
+    private var callStarted=0L
+    private var clockGeneration=0
+    private val callBg=Color.parseColor("#101C1C")
+    private val callPanel=Color.parseColor("#2B3938")
     private var permissionAction:(()->Unit)?=null
     private val permissions=registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         val work=permissionAction; permissionAction=null
-        if(allowed()) work?.invoke() else if(::status.isInitialized) status.text="Camera and microphone permissions are needed."
+        if(allowed()) work?.invoke() else if(::status.isInitialized){status.visibility=View.VISIBLE;status.text="Allow camera and microphone to make a call."}
     }
     private val invitePicker=registerForActivityResult(ActivityResultContracts.OpenDocument()){ uri ->
         if(uri!=null)handleIncoming(Intent(Intent.ACTION_VIEW,uri))
@@ -141,6 +150,9 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent:Intent){super.onNewIntent(intent);setIntent(intent);handleIncoming(intent)}
     private fun dp(n:Int)=(n*resources.displayMetrics.density+0.5f).toInt()
     private fun shape(color:Int,radius:Int=18)=GradientDrawable().apply{setColor(color);cornerRadius=dp(radius).toFloat()}
+    private fun outlined(color:Int,radius:Int=20)=shape(color,radius).apply{setStroke(dp(1),line)}
+    private fun gradient(start:Int,end:Int,radius:Int=28)=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(start,end)).apply{cornerRadius=dp(radius).toFloat()}
+    private fun ripple(drawable:android.graphics.drawable.Drawable)=RippleDrawable(ColorStateList.valueOf(0x22006A60),drawable,null)
     private fun label(s:String,size:Int,color:Int=ink,bold:Boolean=false)=TextView(this).apply{
         text=s;textSize=size.toFloat();setTextColor(color);if(bold)typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL)
     }
@@ -214,29 +226,82 @@ class MainActivity : ComponentActivity() {
     private fun smallAction(textValue:String,iconRes:Int,action:()->Unit):Button=button(textValue,callPanel,white,action).apply{
         textSize=12f;val d=getDrawable(iconRes)?.mutate();d?.setTint(white);d?.setBounds(0,0,dp(24),dp(24));setCompoundDrawables(null,d,null,null);compoundDrawablePadding=dp(4);gravity=Gravity.CENTER;setPadding(dp(3),dp(10),dp(3),dp(7))
     }
+    private fun actionCard(title:String,subtitle:String,iconRes:Int,primary:Boolean,onTap:()->Unit):LinearLayout {
+        val fg=if(primary)white else ink
+        return row().apply{
+            gravity=Gravity.CENTER_VERTICAL;minimumHeight=dp(88);setPadding(dp(16),dp(14),dp(14),dp(14))
+            background=ripple(if(primary)gradient(accent,Color.parseColor("#00584F"),22) else outlined(white,22))
+            isClickable=true;isFocusable=true;contentDescription=title+". "+subtitle
+            val tile=FrameLayout(this@MainActivity).apply{background=shape(if(primary)Color.parseColor("#30867C") else mint,17)}
+            tile.addView(ImageView(this@MainActivity).apply{setImageResource(iconRes);setColorFilter(if(primary)white else accent);setPadding(dp(12),dp(12),dp(12),dp(12))},FrameLayout.LayoutParams(-1,-1))
+            addView(tile,LinearLayout.LayoutParams(dp(54),dp(54)))
+            val words=col().apply{setPadding(dp(14),0,dp(8),0);addView(label(title,19,fg,true));gap(this,4);addView(label(subtitle,13,if(primary)Color.parseColor("#D5F3EA") else muted))}
+            addView(words,LinearLayout.LayoutParams(0,-2,1f))
+            addView(ImageView(this@MainActivity).apply{setImageResource(R.drawable.ic_arrow);setColorFilter(fg)},LinearLayout.LayoutParams(dp(24),dp(24)))
+            setOnClickListener{onTap()}
+        }
+    }
     private fun home(message:String=""){
         window.statusBarColor=bg;window.navigationBarColor=bg
         window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-        val scroll=ScrollView(this).apply{setBackgroundColor(bg);isFillViewport=true}
-        val body=col().apply{setPadding(dp(24),dp(20),dp(24),dp(22));gravity=Gravity.CENTER_HORIZONTAL}
+        val scroll=ScrollView(this).apply{setBackgroundColor(bg);isFillViewport=true;isVerticalScrollBarEnabled=false}
+        val body=col().apply{setPadding(dp(22),dp(14),dp(22),dp(24))}
         val brand=row()
-        brand.addView(label("avichat",28,ink,true),LinearLayout.LayoutParams(0,-2,1f))
-        val more=ImageButton(this).apply{setImageResource(R.drawable.ic_settings);setColorFilter(muted);contentDescription="Connection settings";background=shape(panel,22);setPadding(dp(12),dp(12),dp(12),dp(12));setOnClickListener{networkSettings()}}
-        brand.addView(more,LinearLayout.LayoutParams(dp(48),dp(48)));body.addView(brand)
-        body.addView(View(this),LinearLayout.LayoutParams(1,0,1f))
-        val hero=FrameLayout(this).apply{background=shape(Color.parseColor("#E4EEFF"),52)}
-        val image=ImageView(this).apply{setImageResource(R.drawable.ic_hero);setPadding(dp(18),dp(18),dp(18),dp(18))}
-        hero.addView(image,FrameLayout.LayoutParams(-1,-1))
-        body.addView(hero,LinearLayout.LayoutParams(dp(184),dp(184)));gap(body,24)
-        body.addView(centerText("Let's be together",29,ink,true));gap(body,8)
-        body.addView(centerText("See each other. Watch together.",16,muted))
-        body.addView(View(this),LinearLayout.LayoutParams(1,0,1f));gap(body,24)
-        wide(body,iconButton("New video call",R.drawable.ic_video,accent,white){withPermissions{begin("offer",null,localOnlySetting)}},64)
-        gap(body,12)
-        wide(body,iconButton("Join a call",R.drawable.ic_join,white,ink){joinOptions()},64)
-        status=centerText(message,14,red);status.visibility=if(message.isBlank())View.GONE else View.VISIBLE;gap(body,8);body.addView(status)
-        gap(body,22);body.addView(centerText("Private by design",12,muted))
+        val mark=ImageView(this).apply{setImageResource(R.drawable.ic_avichat);background=shape(accent,14);clipToOutline=true}
+        brand.addView(mark,LinearLayout.LayoutParams(dp(44),dp(44)))
+        val wordmark=col().apply{setPadding(dp(11),0,0,0);addView(label("AviChat",23,ink,true));addView(label("Just the two of you.",11,muted))}
+        brand.addView(wordmark,LinearLayout.LayoutParams(0,-2,1f))
+        val more=ImageButton(this).apply{setImageResource(R.drawable.ic_settings);setColorFilter(ink);contentDescription="Connection settings";background=ripple(outlined(white,24));setPadding(dp(13),dp(13),dp(13),dp(13));setOnClickListener{networkSettings()}}
+        brand.addView(more,LinearLayout.LayoutParams(dp(48),dp(48)));body.addView(brand);gap(body,26)
+        body.addView(label("Your little world",30,ink,true));gap(body,5)
+        body.addView(label("Closer, even when you're far apart.",15,muted));gap(body,20)
+        val hero=FrameLayout(this).apply{background=gradient(Color.parseColor("#174A43"),Color.parseColor("#0B302E"),28);clipToOutline=true}
+        hero.addView(TogetherArt(this),FrameLayout.LayoutParams(-1,dp(196)))
+        val heroWords=col().apply{
+            setPadding(dp(21),dp(16),dp(21),dp(18))
+            addView(label("MAKE TIME FOR US",10,Color.parseColor("#A9DDD0"),true));gap(this,6)
+            addView(label("A little closer.",25,white,true));gap(this,4)
+            addView(label("Talk, laugh, watch together.",13,Color.parseColor("#D1E8E0")))
+        }
+        hero.addView(heroWords,FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM))
+        body.addView(hero,LinearLayout.LayoutParams(-1,dp(260)));gap(body,25)
+        body.addView(label("Let's connect",19,ink,true));gap(body,12)
+        body.addView(actionCard("New video call","Invite your person",R.drawable.ic_video,true){withPermissions{begin("offer",null,localOnlySetting)}},LinearLayout.LayoutParams(-1,-2));gap(body,12)
+        body.addView(actionCard("Join a call","Open their invitation",R.drawable.ic_join,false){joinOptions()},LinearLayout.LayoutParams(-1,-2))
+        status=label(message,14,red);status.visibility=if(message.isBlank())View.GONE else View.VISIBLE;gap(body,8);body.addView(status)
+        gap(body,20)
+        val privacy=row().apply{gravity=Gravity.CENTER;addView(ImageView(this@MainActivity).apply{setImageResource(R.drawable.ic_lock);setColorFilter(accent)},LinearLayout.LayoutParams(dp(16),dp(16)));addView(label("  Encrypted calls · No account needed",12,muted))}
+        body.addView(privacy,LinearLayout.LayoutParams(-1,dp(28)))
         scroll.addView(body);setContentView(scroll)
+    }
+    /** Local vector illustration, scales to the available screen width. */
+    private class TogetherArt(context:Context):View(context){
+        private val p=Paint(Paint.ANTI_ALIAS_FLAG)
+        private fun fill(canvas:Canvas,color:Int,l:Float,t:Float,r:Float,b:Float,rad:Float){p.shader=null;p.color=color;p.style=Paint.Style.FILL;canvas.drawRoundRect(RectF(l,t,r,b),rad,rad,p)}
+        private fun circle(canvas:Canvas,color:Int,x:Float,y:Float,r:Float){p.shader=null;p.color=color;p.style=Paint.Style.FILL;canvas.drawCircle(x,y,r,p)}
+        override fun onDraw(canvas:Canvas){
+            super.onDraw(canvas);val s=minOf(width/320f,height/196f);canvas.save();canvas.translate((width-320*s)/2,0f);canvas.scale(s,s)
+            p.color=0x335CC5AE;p.style=Paint.Style.STROKE;p.strokeWidth=1f
+            for(r in listOf(68f,88f,110f))canvas.drawCircle(160f,83f,r,p)
+            p.style=Paint.Style.FILL
+            canvas.save();canvas.rotate(-9f,101f,84f)
+            fill(canvas,0xFFB9DED0.toInt(),37f,22f,151f,143f,17f)
+            fill(canvas,0xFFDBEEE5.toInt(),43f,28f,145f,137f,13f)
+            circle(canvas,0xFFE1AE86.toInt(),94f,70f,24f)
+            fill(canvas,0xFF5C9382.toInt(),60f,95f,128f,136f,21f)
+            canvas.restore()
+            canvas.save();canvas.rotate(10f,219f,91f)
+            fill(canvas,0xFFE5C9A7.toInt(),166f,35f,282f,158f,17f)
+            fill(canvas,0xFFF4E7D4.toInt(),172f,41f,276f,152f,13f)
+            circle(canvas,0xFFBA8665.toInt(),224f,84f,24f)
+            fill(canvas,0xFFB77F61.toInt(),190f,109f,258f,151f,21f)
+            canvas.restore()
+            circle(canvas,0xFFDAF3E9.toInt(),160f,85f,23f)
+            val heart=android.graphics.Path().apply{moveTo(160f,98f);cubicTo(132f,79f,150f,66f,160f,79f);cubicTo(170f,66f,188f,79f,160f,98f);close()}
+            p.color=0xFF006A60.toInt();canvas.drawPath(heart,p)
+            for((x,y) in listOf(20f to 48f,294f to 62f,156f to 22f,286f to 143f)){circle(canvas,0xFFBCE7D6.toInt(),x,y,3f)}
+            canvas.restore()
+        }
     }
     private fun joinOptions(){
         android.app.AlertDialog.Builder(this).setTitle("Join a call")
@@ -315,6 +380,7 @@ class MainActivity : ComponentActivity() {
     }
     private fun begin(kind:String,offer:Pairing.Code?,localOnly:Boolean){
         if(pc!=null||starting)return
+        callStarted=0;clockGeneration++
         starting=true;localOnlyMode=localOnly;everConnected=false;iceAttempt=0;responseApplied=false;pairingFailure=false;shareCodeReceived=false
         generation++;val id=generation
         role=kind;session=offer?.session?:UUID.randomUUID().toString();localCode="";localReady=false;pendingType=""
@@ -450,13 +516,20 @@ class MainActivity : ComponentActivity() {
     private fun iceState(state:PeerConnection.IceConnectionState){
         connected=state==PeerConnection.IceConnectionState.CONNECTED||state==PeerConnection.IceConnectionState.COMPLETED
         when(state){
-            PeerConnection.IceConnectionState.CONNECTED,PeerConnection.IceConnectionState.COMPLETED->{everConnected=true;iceAttempt++;status.text="Connected";pairingPanel.visibility=View.GONE;(pairingPanel.parent as? View)?.visibility=View.GONE;stageView.visibility=View.VISIBLE;controls.visibility=View.VISIBLE;fullButton.visibility=View.VISIBLE;top.setBackgroundColor(callBg);status.setTextColor(Color.parseColor("#91E5B3"));(top.getChildAt(0) as LinearLayout).getChildAt(0).let{(it as TextView).setTextColor(white)};window.statusBarColor=callBg;window.navigationBarColor=callBg;window.decorView.systemUiVisibility=0}
+            PeerConnection.IceConnectionState.CONNECTED,PeerConnection.IceConnectionState.COMPLETED->{everConnected=true;iceAttempt++;if(callStarted==0L){callStarted=SystemClock.elapsedRealtime();startCallClock()};status.text="Connected";pairingPanel.visibility=View.GONE;(pairingPanel.parent as? View)?.visibility=View.GONE;stageView.visibility=View.VISIBLE;controls.visibility=View.VISIBLE;fullButton.visibility=View.VISIBLE;top.setBackgroundColor(callBg);status.setTextColor(Color.parseColor("#91E5B3"));(top.getChildAt(0) as LinearLayout).getChildAt(0).let{(it as TextView).setTextColor(white)};window.statusBarColor=callBg;window.navigationBarColor=callBg;window.decorView.systemUiVisibility=0}
             PeerConnection.IceConnectionState.CHECKING->status.text="Connecting…"
             PeerConnection.IceConnectionState.DISCONNECTED->{status.text="Reconnecting…";if(everConnected)startConnectionDeadline()}
             PeerConnection.IceConnectionState.FAILED->{if(sharing)stopSharing();showPairingFailure("Your networks may block direct calls. Try another internet connection or configure a relay in Settings.")}
             else->{}
         }
         shareButton.isEnabled=(connected||sharing)&&!capturePending
+    }
+    private fun startCallClock(){
+        val id=++clockGeneration
+        fun tick(){if(id!=clockGeneration||!viewReady||callStarted==0L)return
+            if(connected&&!sharing){val sec=(SystemClock.elapsedRealtime()-callStarted)/1000;status.text=String.format(java.util.Locale.US,"Connected  ·  %02d:%02d",sec/60,sec%60)}
+            handler.postDelayed({tick()},1000)
+        };handler.postDelayed({tick()},1000)
     }
     private fun showCall(){
         val root=col().apply{setBackgroundColor(bg)}
@@ -466,11 +539,11 @@ class MainActivity : ComponentActivity() {
         fullButton=iconButton("Full screen",R.drawable.ic_expand,callPanel,white){if(connected)toggleFull()}.apply{visibility=View.GONE;textSize=12f}
         top.addView(fullButton,LinearLayout.LayoutParams(-2,dp(44)));root.addView(top)
         pairingPanel=col().apply{gravity=Gravity.CENTER;setPadding(dp(24),dp(12),dp(24),dp(18))}
-        val icon=ImageView(this).apply{setImageResource(R.drawable.ic_hero);background=shape(Color.parseColor("#E4EEFF"),26)}
+        val icon=ImageView(this).apply{setImageResource(R.drawable.ic_video);setColorFilter(accent);setPadding(dp(21),dp(21),dp(21),dp(21));background=shape(mint,28)}
         pairingPanel.addView(icon,LinearLayout.LayoutParams(dp(82),dp(82)));gap(pairingPanel,20)
-        pairingTitle=centerText("Preparing your call",27,ink,true);pairingPanel.addView(pairingTitle);gap(pairingPanel,10)
+        pairingTitle=centerText("Getting your call ready",27,ink,true);pairingPanel.addView(pairingTitle);gap(pairingPanel,10)
         pairingHint=centerText("This may take a few seconds.",15,muted);pairingPanel.addView(pairingHint);gap(pairingPanel,18)
-        waitingProgress=ProgressBar(this);pairingPanel.addView(waitingProgress,LinearLayout.LayoutParams(dp(32),dp(32)))
+        waitingProgress=ProgressBar(this).apply{indeterminateTintList=ColorStateList.valueOf(accent)};pairingPanel.addView(waitingProgress,LinearLayout.LayoutParams(dp(32),dp(32)))
         outputBox=col().apply{visibility=View.GONE}
         wide(outputBox,iconButton(if(role=="offer")"Send invitation" else "Send reply",R.drawable.ic_send,accent,white){shareInvitation()},60)
         gap(outputBox,8)
@@ -490,13 +563,13 @@ class MainActivity : ComponentActivity() {
         remoteView.init(egl!!.eglBaseContext,null);remoteView.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FIT)
         selfView.init(egl!!.eglBaseContext,null);selfView.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL);selfView.setMirror(front);selfView.setZOrderMediaOverlay(true)
         stage.addView(remoteView,FrameLayout.LayoutParams(-1,-1))
-        empty=label("Waiting for your partner",17,muted).apply{gravity=Gravity.CENTER}
+        empty=label("Waiting for video…",17,Color.parseColor("#B9D5CB")).apply{gravity=Gravity.CENTER}
         stage.addView(empty,FrameLayout.LayoutParams(-1,-1))
         selfFrame=FrameLayout(this).apply{background=shape(panel);addView(selfView,FrameLayout.LayoutParams(-1,-1))}
         stage.addView(selfFrame,FrameLayout.LayoutParams(dp(108),dp(142),Gravity.TOP or Gravity.END).apply{setMargins(0,dp(10),dp(10),0)})
         stage.setOnClickListener{if(full)toggleFull()}
         root.addView(stage,LinearLayout.LayoutParams(-1,0,1f))
-        controls=col().apply{setPadding(dp(12),dp(12),dp(12),dp(14));visibility=View.GONE;setBackgroundColor(callBg)}
+        controls=col().apply{setPadding(dp(18),dp(12),dp(18),dp(16));visibility=View.GONE;setBackgroundColor(callBg)}
         val buttons=row()
         micButton=smallAction("Mute",R.drawable.ic_mic){mic=!mic;audioTrack?.setEnabled(mic);micButton.text=if(mic)"Mute" else "Unmute";micButton.alpha=if(mic)1f else 0.65f}
         cameraButton=smallAction("Camera",R.drawable.ic_video){
@@ -509,14 +582,14 @@ class MainActivity : ComponentActivity() {
         })}
         for(b in listOf(micButton,cameraButton,flip,smallAction("End",R.drawable.ic_end){leave()}.apply{background=shape(red,18)}))buttons.addView(b,LinearLayout.LayoutParams(0,dp(68),1f).apply{setMargins(dp(3),0,dp(3),0)})
         controls.addView(buttons);gap(controls,6)
-        shareButton=iconButton("Watch together",R.drawable.ic_screen,accent,white){
+        shareButton=iconButton("Watch together",R.drawable.ic_screen,mint,Color.parseColor("#123F37")){
             if(sharing)stopSharing()
             else if(connected&&!capturePending){
                 val launch={capturePending=true;shareButton.isEnabled=false;try{projection.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent())}catch(e:Exception){capturePending=false;shareButton.isEnabled=connected;toast("Cannot open screen capture")}}
                 if(mic)launch() else android.app.AlertDialog.Builder(this).setTitle("Enable audio?").setMessage("Movie audio is mixed with your microphone. Continuing turns your microphone on.").setNegativeButton("Cancel",null).setPositiveButton("Continue"){_,_->mic=true;audioTrack?.setEnabled(true);micButton.text="Mute";launch()}.show()
             }
         };shareButton.isEnabled=false
-        wide(controls,shareButton,56);root.addView(controls);setContentView(root)
+        wide(controls,shareButton,58);root.addView(controls);setContentView(root)
         viewReady=true;cameraTrack?.addSink(selfView)
     }
     private fun setCamera(enabled:Boolean){
@@ -583,7 +656,7 @@ class MainActivity : ComponentActivity() {
     }
     private fun toast(s:String)=Toast.makeText(this,s,Toast.LENGTH_LONG).show()
     private fun leave(message:String="",showHome:Boolean=true){
-        generation++;starting=false;connected=false;permissionAction=null;CallService.onReady=null;CallService.onError=null
+        generation++;clockGeneration++;callStarted=0;starting=false;connected=false;permissionAction=null;CallService.onReady=null;CallService.onError=null
         stopSharing(false)
         if(viewReady){
             runCatching{remoteTrack?.removeSink(remoteView);cameraTrack?.removeSink(selfView)}
