@@ -26,9 +26,25 @@ class VirtualPhoneTest {
     private val inst=InstrumentationRegistry.getInstrumentation()
     private val context=inst.targetContext
     private val device=UiDevice.getInstance(inst)
-    private fun waitText(text:String, timeout:Long=15000)=device.wait(Until.findObject(By.text(text)),timeout)
-        ?:throw AssertionError("Screen text not found: "+text)
-    private fun tap(text:String,timeout:Long=15000){waitText(text,timeout).click()}
+    private fun waitText(text:String, timeout:Long=15000):androidx.test.uiautomator.UiObject2 {
+        val match=java.util.regex.Pattern.compile("^"+java.util.regex.Pattern.quote(text)+"$",java.util.regex.Pattern.CASE_INSENSITIVE or java.util.regex.Pattern.UNICODE_CASE)
+        val deadline=SystemClock.elapsedRealtime()+timeout
+        while(SystemClock.elapsedRealtime()<deadline){
+            device.findObject(By.text(match))?.let{return it}
+            device.findObject(By.desc(match))?.let{return it}
+            SystemClock.sleep(200)
+        }
+        val dump=File(context.cacheDir,"failed-window.xml")
+        runCatching{device.dumpWindowHierarchy(dump);android.util.Log.e("AviChatQA",dump.readText().take(18000))}
+        throw AssertionError("Screen text not found: "+text+"; foreground="+device.currentPackageName)
+    }
+    private fun tap(text:String,timeout:Long=15000){
+        val node=waitText(text,timeout)
+        var clickable:androidx.test.uiautomator.UiObject2?=node
+        while(clickable!=null&&!clickable.isClickable)clickable=clickable.parent
+        (clickable?:node).click()
+        device.waitForIdle()
+    }
     @Before fun open(){
         device.pressHome()
         val intent=Intent(context,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -37,7 +53,7 @@ class VirtualPhoneTest {
     }
     @After fun close(){
         device.pressBack()
-        val end=device.wait(Until.findObject(By.text("End")),1500)
+        val end=device.wait(Until.findObject(By.text(java.util.regex.Pattern.compile("^End$",java.util.regex.Pattern.CASE_INSENSITIVE))),1500)
         end?.click()
         device.pressHome()
     }
