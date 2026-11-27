@@ -18,3 +18,6 @@ Camera 720p/30 target; screen up to 1080p/30 target, adaptive WebRTC congestion 
 
 ## Verify
 Test same Wi-Fi first with an ordinary local video, then independent Wi-Fi and mobile data. Check pairing, mic, camera, screen, playback audio, rotation, mute, stopping capture, and teardown. Actual connection and device performance are not verified by APK compilation alone. The prior self-hosted variant remains on the self-hosted-v2 branch.
+
+## Version 3.2: simplified experience
+Home has Start video call and Join a call; technical options live in Settings. Invite and reply codes are hidden from the main screen and are shared using Android's share sheet or clipboard. Separate waiting and in-call views. Default internet mode uses two public STUN servers (Google and Cloudflare); no API key. Optional authenticated TURN relay addresses, username and password can be entered in Settings on both phones, retained in process memory only. Use a trusted relay provider, do not embed secrets in the APK. TURN is not provisioned with this app; discovery redundancy is not a substitute for TURN and cannot guarantee long-distance connectivity. The existing P2P calls remain encrypted over TURN. Try independent networks before relying on the app.
