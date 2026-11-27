@@ -145,7 +145,7 @@ class MainActivity : ComponentActivity() {
         body.addView(progress, LinearLayout.LayoutParams(dp(28), dp(28)).apply { gravity = Gravity.CENTER })
         status = text(message, 14, muted); status.gravity = Gravity.CENTER
         body.addView(status); gap(body, 10)
-        body.addView(button(if (manual) "Use private access code instead" else "Advanced: use a room token") { manual = !manual; showHome() }, LinearLayout.LayoutParams(-1, dp(48)))
+        body.addView(button(if (manual) "Use private access code instead" else "Advanced: use a room token") { if (connecting?.isActive != true) { manual = !manual; showHome() } }, LinearLayout.LayoutParams(-1, dp(48)))
         gap(body, 16); body.addView(text("No chat history or movie files are stored. A room server is required.", 12, muted))
         scroll.addView(body); setContentView(scroll)
     }
@@ -255,7 +255,13 @@ class MainActivity : ComponentActivity() {
         controls.addView(first); gap(controls, 7)
         shareButton = button("Share screen + sound", violet, bg) {
             if (sharing) runAction { stopSharing() }
-            else if (action?.isActive != true) screenPermission.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent())
+            else if (action?.isActive != true) {
+                val capture = { screenPermission.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent()) }
+                if (microphone) capture() else android.app.AlertDialog.Builder(this)
+                    .setTitle("Enable audio for sharing?")
+                    .setMessage("Movie sound uses the microphone audio track. Continuing will also turn your microphone back on.")
+                    .setNegativeButton("Cancel", null).setPositiveButton("Continue") { _, _ -> capture() }.show()
+            }
         }
         controls.addView(shareButton, LinearLayout.LayoutParams(-1, dp(48)))
         root.addView(controls); setContentView(root); viewsReady = true
@@ -306,7 +312,9 @@ class MainActivity : ComponentActivity() {
             finally { refresh() }
         }
     }
+    @android.annotation.SuppressLint("MissingPermission")
     private suspend fun startSharing(data: Intent) {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { notify("Microphone permission is required for sound sharing."); return }
         val participant = room?.localParticipant ?: return
         if (!participant.setScreenShareEnabled(true, ScreenCaptureParams(data))) { notify("Screen sharing could not start."); return }
         sharing = true
