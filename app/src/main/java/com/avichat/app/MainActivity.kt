@@ -5,6 +5,11 @@ import android.annotation.SuppressLint
 import android.content.*
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.drawable.RippleDrawable
+import android.content.res.ColorStateList
+import android.net.Uri
+import androidx.core.content.FileProvider
+import java.io.File
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioManager
@@ -22,12 +27,12 @@ import livekit.org.webrtc.audio.JavaAudioDeviceModule
 import java.util.UUID
 
 class MainActivity : ComponentActivity() {
-    private val bg=Color.parseColor("#11121B")
-    private val panel=Color.parseColor("#252638")
-    private val ink=Color.parseColor("#F7F4FF")
-    private val muted=Color.parseColor("#B8B6CA")
-    private val accent=Color.parseColor("#C2ADFF")
-    private val red=Color.parseColor("#F4798E")
+    private val bg=Color.parseColor("#F5F7FA")
+    private val panel=Color.parseColor("#E7EDF4")
+    private val ink=Color.parseColor("#14233A")
+    private val muted=Color.parseColor("#5F7187")
+    private val accent=Color.parseColor("#1264E8")
+    private val red=Color.parseColor("#D9364D")
     private val handler=Handler(Looper.getMainLooper())
     private var factory:PeerConnectionFactory?=null
     private var egl:EglBase?=null
@@ -99,6 +104,12 @@ class MainActivity : ComponentActivity() {
     private var pairingFailure=false
     private var shareCodeReceived=false
     private var viewReady=false
+    private var incomingCode:String?=null
+    private var incomingDialog:android.app.AlertDialog?=null
+    private lateinit var importHint:TextView
+    private val white=Color.WHITE
+    private val callBg=Color.parseColor("#0C1421")
+    private val callPanel=Color.parseColor("#273447")
     private var permissionAction:(()->Unit)?=null
     private val permissions=registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         val work=permissionAction; permissionAction=null
@@ -114,6 +125,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or WindowManager.LayoutParams.FLAG_SECURE)
+        File(cacheDir,"invitations").listFiles()?.forEach{it.delete()}
         PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(applicationContext).createInitializationOptions())
         onBackPressedDispatcher.addCallback(this,object:OnBackPressedCallback(true){
             override fun handleOnBackPressed(){
@@ -123,7 +135,9 @@ class MainActivity : ComponentActivity() {
             }
         })
         home()
+        handleIncoming(intent)
     }
+    override fun onNewIntent(intent:Intent){super.onNewIntent(intent);setIntent(intent);handleIncoming(intent)}
     private fun dp(n:Int)=(n*resources.displayMetrics.density+0.5f).toInt()
     private fun shape(color:Int,radius:Int=18)=GradientDrawable().apply{setColor(color);cornerRadius=dp(radius).toFloat()}
     private fun label(s:String,size:Int,color:Int=ink,bold:Boolean=false)=TextView(this).apply{
@@ -133,8 +147,9 @@ class MainActivity : ComponentActivity() {
     private fun row()=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
     private fun gap(l:LinearLayout,n:Int){l.addView(View(this),LinearLayout.LayoutParams(1,dp(n)))}
     private fun button(s:String,color:Int=panel,fg:Int=ink,action:()->Unit)=Button(this).apply{
-        text=s;isAllCaps=false;textSize=14f;setTextColor(fg);background=shape(color);backgroundTintList=null
-        minHeight=0;minimumHeight=0;setPadding(dp(8),dp(6),dp(8),dp(6));setOnClickListener{action()}
+        text=s;isAllCaps=false;textSize=16f;typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL);setTextColor(fg)
+        background=RippleDrawable(ColorStateList.valueOf(0x223D79C0),shape(color,18),null);backgroundTintList=null
+        minHeight=0;minimumHeight=0;setPadding(dp(12),dp(8),dp(12),dp(8));setOnClickListener{action()}
     }
     private fun field(hintText:String)=EditText(this).apply{
         hint=hintText;setTextColor(ink);setHintTextColor(muted);textSize=14f;minLines=2;maxLines=4
@@ -192,23 +207,94 @@ class MainActivity : ComponentActivity() {
         }}
         dialog.show()
     }
+    private fun iconButton(textValue:String,iconRes:Int,color:Int,foreground:Int,action:()->Unit):Button=button(textValue,color,foreground,action).apply{
+        val d=getDrawable(iconRes)?.mutate();d?.setTint(foreground);d?.setBounds(0,0,dp(22),dp(22));setCompoundDrawables(d,null,null,null);compoundDrawablePadding=dp(12);gravity=Gravity.CENTER
+    }
+    private fun smallAction(textValue:String,iconRes:Int,action:()->Unit):Button=button(textValue,callPanel,white,action).apply{
+        textSize=12f;val d=getDrawable(iconRes)?.mutate();d?.setTint(white);d?.setBounds(0,0,dp(24),dp(24));setCompoundDrawables(null,d,null,null);compoundDrawablePadding=dp(4);gravity=Gravity.CENTER;setPadding(dp(3),dp(10),dp(3),dp(7))
+    }
     private fun home(message:String=""){
+        window.statusBarColor=bg;window.navigationBarColor=bg
+        window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         val scroll=ScrollView(this).apply{setBackgroundColor(bg);isFillViewport=true}
-        val body=col().apply{setPadding(dp(26),dp(18),dp(26),dp(24));gravity=Gravity.CENTER_HORIZONTAL}
+        val body=col().apply{setPadding(dp(24),dp(20),dp(24),dp(22));gravity=Gravity.CENTER_HORIZONTAL}
         val brand=row()
-        brand.addView(label("AviChat",25,ink,true),LinearLayout.LayoutParams(0,-2,1f))
-        brand.addView(button("Settings"){networkSettings()},LinearLayout.LayoutParams(-2,dp(44)))
-        body.addView(brand)
+        brand.addView(label("avichat",28,ink,true),LinearLayout.LayoutParams(0,-2,1f))
+        val more=ImageButton(this).apply{setImageResource(R.drawable.ic_settings);setColorFilter(muted);contentDescription="Connection settings";background=shape(panel,22);setPadding(dp(12),dp(12),dp(12),dp(12));setOnClickListener{networkSettings()}}
+        brand.addView(more,LinearLayout.LayoutParams(dp(48),dp(48)));body.addView(brand)
         body.addView(View(this),LinearLayout.LayoutParams(1,0,1f))
-        val logo=ImageView(this).apply{setImageResource(R.drawable.ic_avichat);background=shape(panel,30);setPadding(dp(12),dp(12),dp(12),dp(12))}
-        body.addView(logo,LinearLayout.LayoutParams(dp(96),dp(96)));gap(body,24)
-        body.addView(centerText("Time together.",34,ink,true));gap(body,8)
-        body.addView(centerText("Video calls and movie nights, wherever you are.",16,muted));gap(body,32)
-        wide(body,button("Start video call",accent,bg){withPermissions{begin("offer",null,localOnlySetting)}},60);gap(body,12)
-        wide(body,button("Join a call"){pasteDialog(false){code->withPermissions{begin("answer",code,localOnlySetting)}}},60)
-        gap(body,16);status=centerText(message,14,if(message.isBlank())muted else red);body.addView(status)
-        body.addView(View(this),LinearLayout.LayoutParams(1,0,1f))
-        body.addView(centerText("Private calls · No account needed",12,muted));scroll.addView(body);setContentView(scroll)
+        val hero=FrameLayout(this).apply{background=shape(Color.parseColor("#E4EEFF"),52)}
+        val image=ImageView(this).apply{setImageResource(R.drawable.ic_hero);setPadding(dp(18),dp(18),dp(18),dp(18))}
+        hero.addView(image,FrameLayout.LayoutParams(-1,-1))
+        body.addView(hero,LinearLayout.LayoutParams(dp(184),dp(184)));gap(body,24)
+        body.addView(centerText("Let's be together",29,ink,true));gap(body,8)
+        body.addView(centerText("See each other. Watch together.",16,muted))
+        body.addView(View(this),LinearLayout.LayoutParams(1,0,1f));gap(body,24)
+        wide(body,iconButton("New video call",R.drawable.ic_video,accent,white){withPermissions{begin("offer",null,localOnlySetting)}},64)
+        gap(body,12)
+        wide(body,iconButton("Join a call",R.drawable.ic_join,white,ink){joinOptions()},64)
+        status=centerText(message,14,red);status.visibility=if(message.isBlank())View.GONE else View.VISIBLE;gap(body,8);body.addView(status)
+        gap(body,22);body.addView(centerText("Private by design",12,muted))
+        scroll.addView(body);setContentView(scroll)
+    }
+    private fun joinOptions(){
+        val clip=extractCode(clipboardText())
+        if(clip.startsWith("AV3.")){pasteDialog(false){code->withPermissions{begin("answer",code,localOnlySetting)}};return}
+        android.app.AlertDialog.Builder(this).setTitle("Join a call")
+            .setMessage("Open the invitation file your partner sent you. Or paste their invitation.")
+            .setPositiveButton("Paste invitation"){_,_->pasteDialog(false){code->withPermissions{begin("answer",code,localOnlySetting)}}}
+            .setNegativeButton("Close",null).show()
+    }
+    private fun shareInvitation(){
+        if(localCode.isBlank())return
+        try{
+            val directory=File(cacheDir,"invitations").apply{mkdirs()}
+            directory.listFiles()?.forEach{it.delete()}
+            val file=File(directory,if(role=="offer")"AviChat-invitation.avichat" else "AviChat-reply.avichat")
+            file.writeText(localCode,Charsets.UTF_8)
+            val uri=FileProvider.getUriForFile(this,packageName+".invites",file)
+            val send=Intent(Intent.ACTION_SEND).setType("application/octet-stream")
+                .putExtra(Intent.EXTRA_STREAM,uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            send.clipData=ClipData.newRawUri("AviChat invitation",uri)
+            startActivity(Intent.createChooser(send,if(role=="offer")"Send invitation" else "Send reply"))
+        }catch(e:Exception){toast("Couldn't share the file. Use Copy instead.")}
+    }
+    private fun handleIncoming(intent:Intent?){
+        if(intent==null)return
+        val action=intent.action
+        if(action!=Intent.ACTION_VIEW&&action!=Intent.ACTION_SEND)return
+        try{
+            val uri=if(action==Intent.ACTION_VIEW)intent.data else if(Build.VERSION.SDK_INT>=33)intent.getParcelableExtra(Intent.EXTRA_STREAM,Uri::class.java) else @Suppress("DEPRECATION") intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+            val text=if(uri!=null){
+                require(uri.scheme=="content"){"Unsupported invitation"}
+                val bytes=contentResolver.openInputStream(uri)?.use{stream->
+                    val out=java.io.ByteArrayOutputStream();val b=ByteArray(4096)
+                    while(true){val n=stream.read(b);if(n<0)break;require(out.size()+n<=150000);out.write(b,0,n)}
+                    out.toString("UTF-8")
+                }?:error("Cannot read invitation")
+                bytes
+            }else intent.getStringExtra(Intent.EXTRA_TEXT)?:error("No invitation")
+            val code=extractCode(text)
+            val type=if(pc!=null&&role=="offer"&&!responseApplied)"answer" else "offer"
+            val data=Pairing.decode(code,type)
+            if(type=="answer"){
+                require(data.session==session){"Reply belongs to another call"}
+                incomingDialog?.dismiss()
+                incomingDialog=android.app.AlertDialog.Builder(this).setTitle("Ready to connect?").setMessage("Only accept a reply from your partner.").setNegativeButton("Cancel",null)
+                    .setPositiveButton("Connect"){_,_->acceptReply(data)}.show()
+            }else{
+                require(pc==null&&!starting){"End your current call first"}
+                incomingDialog?.dismiss()
+                incomingDialog=android.app.AlertDialog.Builder(this).setTitle("Join video call?").setMessage("Only open invitations from someone you trust.").setNegativeButton("Cancel",null)
+                    .setPositiveButton("Join"){_,_->withPermissions{begin("answer",data,localOnlySetting)}}.show()
+            }
+        }catch(e:Exception){toast("This isn't a valid invitation or reply for your current call.")}
+    }
+    private fun acceptReply(answer:Pairing.Code){
+        if(responseApplied||role!="offer"||answer.session!=session||pc==null)return
+        responseApplied=true;responseButton.isEnabled=false;waitingProgress.visibility=View.VISIBLE
+        pairingTitle.text="Connecting…";pairingHint.text="Keep AviChat open on both phones."
+        setRemote(answer){status.text="Connecting…";outputBox.visibility=View.GONE;responseButton.visibility=View.GONE;startConnectionDeadline()}
     }
     private fun allowed()=listOf(Manifest.permission.CAMERA,Manifest.permission.RECORD_AUDIO).all{checkSelfPermission(it)==PackageManager.PERMISSION_GRANTED}
     private fun withPermissions(work:()->Unit){
@@ -340,13 +426,13 @@ class MainActivity : ComponentActivity() {
         waitingProgress.visibility=View.GONE
         outputBox.visibility=View.VISIBLE
         status.text="Waiting for your partner"
-        pairingTitle.text=if(role=="offer")"Invite your partner" else "Send your reply"
-        pairingHint.text=if(role=="offer")"Share your invitation. When they reply, tap Enter reply." else "Send this reply to your partner. Keep AviChat open while they connect."
+        pairingTitle.text=if(role=="offer")"Invite your partner" else "Almost there"
+        pairingHint.text=if(role=="offer")"Send an invitation to your partner. Open their reply here when it arrives." else "Send your reply to your partner. They open it to start the call."
         if(role=="offer")responseButton.visibility=View.VISIBLE
     }
     private fun showPairingFailure(message:String){
-        status.text="Connection unsuccessful"
-        if(viewReady&&!everConnected){pairingFailure=true;waitingProgress.visibility=View.GONE;pairingTitle.text="Could not connect";pairingHint.text=message;pairingPanel.visibility=View.VISIBLE;stageView.visibility=View.GONE;controls.visibility=View.GONE}
+        status.text="Could not connect"
+        if(viewReady&&!everConnected){pairingFailure=true;waitingProgress.visibility=View.GONE;pairingTitle.text="Could not connect";pairingHint.text=message;pairingPanel.visibility=View.VISIBLE;(pairingPanel.parent as? View)?.visibility=View.VISIBLE;stageView.visibility=View.GONE;controls.visibility=View.GONE}
         else if(viewReady){status.text=message;toast(message)}
     }
     private fun fail(error:String){showPairingFailure("Could not connect. Check the invitation and try a new call.")}
@@ -357,7 +443,7 @@ class MainActivity : ComponentActivity() {
     private fun iceState(state:PeerConnection.IceConnectionState){
         connected=state==PeerConnection.IceConnectionState.CONNECTED||state==PeerConnection.IceConnectionState.COMPLETED
         when(state){
-            PeerConnection.IceConnectionState.CONNECTED,PeerConnection.IceConnectionState.COMPLETED->{everConnected=true;iceAttempt++;status.text="Connected";pairingPanel.visibility=View.GONE;stageView.visibility=View.VISIBLE;controls.visibility=View.VISIBLE;fullButton.visibility=View.VISIBLE}
+            PeerConnection.IceConnectionState.CONNECTED,PeerConnection.IceConnectionState.COMPLETED->{everConnected=true;iceAttempt++;status.text="Connected";pairingPanel.visibility=View.GONE;(pairingPanel.parent as? View)?.visibility=View.GONE;stageView.visibility=View.VISIBLE;controls.visibility=View.VISIBLE;fullButton.visibility=View.VISIBLE;top.setBackgroundColor(callBg);status.setTextColor(Color.parseColor("#91E5B3"));(top.getChildAt(0) as LinearLayout).getChildAt(0).let{(it as TextView).setTextColor(white)};window.statusBarColor=callBg;window.navigationBarColor=callBg;window.decorView.systemUiVisibility=0}
             PeerConnection.IceConnectionState.CHECKING->status.text="Connecting…"
             PeerConnection.IceConnectionState.DISCONNECTED->{status.text="Reconnecting…";if(everConnected)startConnectionDeadline()}
             PeerConnection.IceConnectionState.FAILED->{if(sharing)stopSharing();showPairingFailure("Your networks may block direct calls. Try another internet connection or configure a relay in Settings.")}
@@ -370,34 +456,27 @@ class MainActivity : ComponentActivity() {
         top=row().apply{setPadding(dp(14),dp(8),dp(8),dp(8))}
         val title=col();title.addView(label("AviChat",22,ink,true));status=label("Preparing call…",12,accent);title.addView(status)
         top.addView(title,LinearLayout.LayoutParams(0,-2,1f))
-        fullButton=button("Full screen"){if(connected)toggleFull()}.apply{visibility=View.GONE}
+        fullButton=iconButton("Full screen",R.drawable.ic_expand,callPanel,white){if(connected)toggleFull()}.apply{visibility=View.GONE;textSize=12f}
         top.addView(fullButton,LinearLayout.LayoutParams(-2,dp(44)));root.addView(top)
         pairingPanel=col().apply{gravity=Gravity.CENTER;setPadding(dp(24),dp(12),dp(24),dp(18))}
-        val icon=ImageView(this).apply{setImageResource(R.drawable.ic_avichat);background=shape(panel,26)}
+        val icon=ImageView(this).apply{setImageResource(R.drawable.ic_hero);background=shape(Color.parseColor("#E4EEFF"),26)}
         pairingPanel.addView(icon,LinearLayout.LayoutParams(dp(82),dp(82)));gap(pairingPanel,20)
         pairingTitle=centerText("Preparing your call",27,ink,true);pairingPanel.addView(pairingTitle);gap(pairingPanel,10)
         pairingHint=centerText("This may take a few seconds.",15,muted);pairingPanel.addView(pairingHint);gap(pairingPanel,18)
         waitingProgress=ProgressBar(this);pairingPanel.addView(waitingProgress,LinearLayout.LayoutParams(dp(32),dp(32)))
         outputBox=col().apply{visibility=View.GONE}
-        wide(outputBox,button(if(role=="offer")"Share invitation" else "Share reply",accent,bg){
-            if(localCode.isNotBlank())startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,localCode),"Share privately"))
-        },56)
+        wide(outputBox,iconButton(if(role=="offer")"Send invitation" else "Send reply",R.drawable.ic_send,accent,white){shareInvitation()},60)
         gap(outputBox,8)
-        wide(outputBox,button("Copy to clipboard"){
+        wide(outputBox,button("Copy instead",Color.TRANSPARENT,accent){
             if(localCode.isNotBlank()){getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("AviChat",localCode).apply{if(Build.VERSION.SDK_INT>=33)description.extras=PersistableBundle().apply{putBoolean("android.content.extra.IS_SENSITIVE",true)}});toast("Copied")}
         },48)
         pairingPanel.addView(outputBox,LinearLayout.LayoutParams(-1,-2))
         gap(pairingPanel,12)
-        responseButton=button("Enter reply"){
-            if(!responseApplied)pasteDialog(true){answer->
-                responseApplied=true;responseButton.isEnabled=false;waitingProgress.visibility=View.VISIBLE
-                pairingTitle.text="Connecting you";pairingHint.text="Keep AviChat open on both phones."
-                setRemote(answer){status.text="Connecting…";outputBox.visibility=View.GONE;responseButton.visibility=View.GONE;startConnectionDeadline()}
-            }
-        }.apply{visibility=View.GONE}
+        responseButton=button("Paste reply",white,accent){if(!responseApplied)pasteDialog(true){answer->acceptReply(answer)}}.apply{visibility=View.GONE}
         wide(pairingPanel,responseButton,52);gap(pairingPanel,12)
-        wide(pairingPanel,button("Cancel call",panel,red){leave()},48)
-        root.addView(pairingPanel,LinearLayout.LayoutParams(-1,0,1f))
+        wide(pairingPanel,button("Cancel",Color.TRANSPARENT,red){leave()},48)
+        val pairingScroll=ScrollView(this).apply{isFillViewport=true;addView(pairingPanel)}
+        root.addView(pairingScroll,LinearLayout.LayoutParams(-1,0,1f))
         val stage=FrameLayout(this).apply{setBackgroundColor(Color.BLACK);visibility=View.GONE};stageView=stage
         remoteView=SurfaceViewRenderer(this);selfView=SurfaceViewRenderer(this)
         remoteView.setSecure(true);selfView.setSecure(true)
@@ -410,33 +489,33 @@ class MainActivity : ComponentActivity() {
         stage.addView(selfFrame,FrameLayout.LayoutParams(dp(108),dp(142),Gravity.TOP or Gravity.END).apply{setMargins(0,dp(10),dp(10),0)})
         stage.setOnClickListener{if(full)toggleFull()}
         root.addView(stage,LinearLayout.LayoutParams(-1,0,1f))
-        controls=col().apply{setPadding(dp(12),dp(8),dp(12),dp(12));visibility=View.GONE}
+        controls=col().apply{setPadding(dp(12),dp(12),dp(12),dp(14));visibility=View.GONE;setBackgroundColor(callBg)}
         val buttons=row()
-        micButton=button("Mute"){mic=!mic;audioTrack?.setEnabled(mic);micButton.text=if(mic)"Mute" else "Unmute";micButton.alpha=if(mic)1f else 0.65f}
-        cameraButton=button("Camera off"){
+        micButton=smallAction("Mute",R.drawable.ic_mic){mic=!mic;audioTrack?.setEnabled(mic);micButton.text=if(mic)"Mute" else "Unmute";micButton.alpha=if(mic)1f else 0.65f}
+        cameraButton=smallAction("Camera",R.drawable.ic_video){
             if(sharing){toast("Stop screen sharing before changing camera.");return@button}
             setCamera(!camera)
         }
-        val flip=button("Flip"){if(!cameraRunning||sharing){toast("Turn on the camera first.");return@button};cameraCapturer?.switchCamera(object:CameraVideoCapturer.CameraSwitchHandler{
+        val flip=smallAction("Flip",R.drawable.ic_flip){if(!cameraRunning||sharing){toast("Turn on the camera first.");return@button};cameraCapturer?.switchCamera(object:CameraVideoCapturer.CameraSwitchHandler{
             override fun onCameraSwitchDone(isFrontCamera:Boolean){handler.post{if(viewReady){front=isFrontCamera;selfView.setMirror(front)}}}
             override fun onCameraSwitchError(error:String){handler.post{toast(error)}}
         })}
-        for(b in listOf(micButton,cameraButton,flip,button("End",red,bg){leave()}))buttons.addView(b,LinearLayout.LayoutParams(0,dp(48),1f).apply{setMargins(dp(2),0,dp(2),0)})
+        for(b in listOf(micButton,cameraButton,flip,smallAction("End",R.drawable.ic_end){leave()}.apply{background=shape(red,18)}))buttons.addView(b,LinearLayout.LayoutParams(0,dp(68),1f).apply{setMargins(dp(3),0,dp(3),0)})
         controls.addView(buttons);gap(controls,6)
-        shareButton=button("Share screen",accent,bg){
+        shareButton=iconButton("Watch together",R.drawable.ic_screen,accent,white){
             if(sharing)stopSharing()
             else if(connected&&!capturePending){
                 val launch={capturePending=true;shareButton.isEnabled=false;try{projection.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent())}catch(e:Exception){capturePending=false;shareButton.isEnabled=connected;toast("Cannot open screen capture")}}
                 if(mic)launch() else android.app.AlertDialog.Builder(this).setTitle("Enable audio?").setMessage("Movie audio is mixed with your microphone. Continuing turns your microphone on.").setNegativeButton("Cancel",null).setPositiveButton("Continue"){_,_->mic=true;audioTrack?.setEnabled(true);micButton.text="Mute";launch()}.show()
             }
         };shareButton.isEnabled=false
-        wide(controls,shareButton,48);root.addView(controls);setContentView(root)
+        wide(controls,shareButton,56);root.addView(controls);setContentView(root)
         viewReady=true;cameraTrack?.addSink(selfView)
     }
     private fun setCamera(enabled:Boolean){
         if(!enabled){cameraTrack?.setEnabled(false);camera=false;pauseCamera()}
         else {try{resumeCamera();cameraTrack?.setEnabled(true);camera=true}catch(e:Exception){camera=false;cameraTrack?.setEnabled(false);toast("Camera unavailable")}}
-        if(viewReady){selfFrame.visibility=if(camera&&cameraRunning&&!full&&!sharing)View.VISIBLE else View.GONE;cameraButton.text=if(camera)"Camera off" else "Camera on"}
+        if(viewReady){selfFrame.visibility=if(camera&&cameraRunning&&!full&&!sharing)View.VISIBLE else View.GONE;cameraButton.text=if(camera)"Camera" else "Camera off"}
     }
     private fun pauseCamera(){if(cameraRunning){try{cameraCapturer?.stopCapture();cameraRunning=false}catch(e:Exception){toast("Camera could not stop; end call to release it")}}}
     private fun resumeCamera(){if(!cameraRunning){val c=cameraCapturer?:error("Camera unavailable");c.startCapture(1280,720,30);cameraRunning=true}}
@@ -484,9 +563,9 @@ class MainActivity : ComponentActivity() {
         runCatching{screenSource?.dispose()};screenSource=null
         runCatching{screenHelper?.dispose()};screenHelper=null
         if(wasSharing&&restartService&&camera){try{resumeCamera()}catch(e:Exception){camera=false;cameraTrack?.setEnabled(false);toast("Could not restore camera")}}
-        if(viewReady&&wasSharing){selfFrame.visibility=if(camera&&cameraRunning&&!full)View.VISIBLE else View.GONE;cameraButton.text=if(camera)"Camera off" else "Camera on"}
+        if(viewReady&&wasSharing){selfFrame.visibility=if(camera&&cameraRunning&&!full)View.VISIBLE else View.GONE;cameraButton.text=if(camera)"Camera" else "Camera off"}
         tune(1800000)
-        if(viewReady){shareButton.text="Share screen";shareButton.isEnabled=connected;status.text=if(connected)"Connected" else "Reconnecting…"}
+        if(viewReady){shareButton.text="Watch together";shareButton.isEnabled=connected;status.text=if(connected)"Connected" else "Reconnecting…"}
         if(restartService&&pc!=null)CallService.current?.updateMode(false)
     }
     private fun toggleFull(){
@@ -516,6 +595,8 @@ class MainActivity : ComponentActivity() {
         runCatching{egl?.release()};egl=null
         if(audioModeChanged){val m=getSystemService(AudioManager::class.java);m.mode=previousMode;m.isSpeakerphoneOn=previousSpeaker;audioModeChanged=false}
         stopService(Intent(this,CallService::class.java));full=false;window.decorView.systemUiVisibility=0
+        File(cacheDir,"invitations").listFiles()?.forEach{it.delete()}
+        incomingDialog?.dismiss();incomingDialog=null;localCode=""
         if(showHome&&!isFinishing&&!isDestroyed)home(message)
     }
     override fun onDestroy(){leave(showHome=false);handler.removeCallbacksAndMessages(null);super.onDestroy()}

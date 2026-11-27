@@ -1,3 +1,15 @@
+# AviChat 4 — simple private video calls
+
+Install the same Android 10+ APK on both phones.
+
+1. Tap **New video call**, then **Send invitation**. Share the small .avichat attachment privately using your existing messaging app.
+2. Your partner opens the attachment with AviChat (or shares it to AviChat from their file manager). Tap **Join**, then **Send reply**.
+3. Open their reply with AviChat and tap **Connect**. Keep the original call open while exchanging files.
+4. Tap **Watch together** during a call to share your screen and supported playback audio.
+
+If your messaging app does not offer AviChat when opening a file, use the Android Share menu to send the file to AviChat. Copy instead / Paste invitation / Paste reply are fallback options. Files are bounded and validated; incoming invitations require confirmation. The two phones communicate directly using WebRTC and public STUN discovery; no account or server credentials required by default. The optional relay settings are for networks where direct connections fail. A relay is not provided and long-distance calls cannot be guaranteed on every network. Protected video and audio may be blocked by Android. Media is encrypted but partner identity depends on trusted invitation exchange. No push ringing, recordings or database. APK build and real-device checks are separate.
+
+Previous implementation notes follow for reference:
 # AviChat 3 — phone-to-phone
 Native Android APK with direct WebRTC, manual offer/answer pairing, DTLS-SRTP encrypted media. No LiveKit cloud account, API key, database, signaling backend, media server, subscription, laptop or hosting required. Uses the existing open-source Android WebRTC library bundled by the LiveKit SDK; only its local screen-audio capture helper is used, not any hosted service or LiveKit room API.
 
