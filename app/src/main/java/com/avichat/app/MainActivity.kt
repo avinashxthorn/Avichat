@@ -1,364 +1,413 @@
 package com.avichat.app
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.*
 import android.content.pm.PackageManager
-import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.media.AudioManager
+import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
-import android.os.Bundle
-import android.text.InputType
+import android.os.*
 import android.view.*
 import android.widget.*
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.lifecycle.lifecycleScope
-import io.livekit.android.LiveKit
-import io.livekit.android.RoomOptions
-import io.livekit.android.e2ee.E2EEOptions
 import io.livekit.android.audio.ScreenAudioCapturer
-import io.livekit.android.events.RoomEvent
-import io.livekit.android.events.collect
-import io.livekit.android.renderer.TextureViewRenderer
-import io.livekit.android.room.Room
-import io.livekit.android.room.participant.VideoTrackPublishDefaults
-import io.livekit.android.room.track.*
-import io.livekit.android.room.track.screencapture.ScreenCaptureParams
-import livekit.org.webrtc.RendererCommon
-import kotlinx.coroutines.*
-import org.json.JSONObject
-import java.net.URL
-import javax.net.ssl.HttpsURLConnection
+import livekit.org.webrtc.*
+import livekit.org.webrtc.audio.JavaAudioDeviceModule
+import java.util.UUID
 
 class MainActivity : ComponentActivity() {
-    private val bg = Color.parseColor("#11121B")
-    private val panel = Color.parseColor("#202130")
-    private val ink = Color.parseColor("#F6F3FF")
-    private val muted = Color.parseColor("#B1AFC6")
-    private val violet = Color.parseColor("#B9A5FF")
-    private val red = Color.parseColor("#EE6278")
-    private var room: Room? = null
-    private var observer: Job? = null
-    private var connecting: Job? = null
-    private var action: Job? = null
-    private var audioCapture: ScreenAudioCapturer? = null
-    private var microphone = true
-    private var camera = true
-    private var sharing = false
-    private var front = true
-    private var connected = false
-    private var full = false
-    private var manual = false
-    private lateinit var endpoint: EditText
-    private lateinit var credential: EditText
-    private lateinit var encryptionKey: EditText
-    private lateinit var status: TextView
-    private lateinit var join: Button
-    private lateinit var progress: ProgressBar
-    private lateinit var callStatus: TextView
-    private lateinit var empty: TextView
-    private lateinit var remoteView: TextureViewRenderer
-    private lateinit var selfView: TextureViewRenderer
-    private lateinit var pipView: TextureViewRenderer
-    private lateinit var selfFrame: FrameLayout
-    private lateinit var pipFrame: FrameLayout
-    private lateinit var controls: LinearLayout
-    private lateinit var topBar: LinearLayout
-    private lateinit var micButton: Button
-    private lateinit var camButton: Button
-    private lateinit var shareButton: Button
-    private var remoteTrack: VideoTrack? = null
-    private var selfTrack: VideoTrack? = null
-    private var pipTrack: VideoTrack? = null
-    private var viewsReady = false
-    private val prefs by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
-    private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        if (allowed()) connect() else setHomeStatus("Camera and microphone permissions are required.")
+    private val bg=Color.parseColor("#11121B")
+    private val panel=Color.parseColor("#252638")
+    private val ink=Color.parseColor("#F7F4FF")
+    private val muted=Color.parseColor("#B8B6CA")
+    private val accent=Color.parseColor("#C2ADFF")
+    private val red=Color.parseColor("#F4798E")
+    private val handler=Handler(Looper.getMainLooper())
+    private var factory:PeerConnectionFactory?=null
+    private var egl:EglBase?=null
+    private var pc:PeerConnection?=null
+    private var adm:JavaAudioDeviceModule?=null
+    private var cameraCapturer:CameraVideoCapturer?=null
+    private var cameraHelper:SurfaceTextureHelper?=null
+    private var cameraSource:VideoSource?=null
+    private var cameraTrack:VideoTrack?=null
+    private var audioSource:AudioSource?=null
+    private var audioTrack:AudioTrack?=null
+    private var remoteTrack:VideoTrack?=null
+    private var videoSender:RtpSender?=null
+    private var screenCapturer:ScreenCapturerAndroid?=null
+    private var screenHelper:SurfaceTextureHelper?=null
+    private var screenSource:VideoSource?=null
+    private var screenTrack:VideoTrack?=null
+    @Volatile private var screenAudio:ScreenAudioCapturer?=null
+    private val audioLock=Any()
+    private var role=""
+    private var session=""
+    private var generation=0
+    private var connected=false
+    private var mic=true
+    private var camera=true
+    private var front=true
+    private var sharing=false
+    private var full=false
+    private var pendingType=""
+    private var localCode=""
+    private var localReady=false
+    private var previousMode=AudioManager.MODE_NORMAL
+    private var previousSpeaker=false
+    private var audioModeChanged=false
+    private lateinit var status:TextView
+    private lateinit var input:EditText
+    private lateinit var output:EditText
+    private lateinit var outputBox:LinearLayout
+    private lateinit var applyAnswer:Button
+    private lateinit var codeBox:LinearLayout
+    private lateinit var remoteView:SurfaceViewRenderer
+    private lateinit var selfView:SurfaceViewRenderer
+    private lateinit var selfFrame:FrameLayout
+    private lateinit var empty:TextView
+    private lateinit var top:LinearLayout
+    private lateinit var controls:LinearLayout
+    private lateinit var micButton:Button
+    private lateinit var cameraButton:Button
+    private lateinit var shareButton:Button
+    private lateinit var lan:CheckBox
+    private var viewReady=false
+    private var permissionAction:(()->Unit)?=null
+    private val permissions=registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        val work=permissionAction; permissionAction=null
+        if(allowed()) work?.invoke() else if(::status.isInitialized) status.text="Camera and microphone permissions are needed."
     }
-    private val screenPermission = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == RESULT_OK && result.data != null && connected) {
-            runAction { startSharing(result.data!!) }
-        } else if (connected) notify("Screen sharing was cancelled.")
+    private val projection=registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val data=result.data
+        if(result.resultCode==RESULT_OK && data!=null && connected) {
+            val id=generation
+            startServiceForCall(true) { if(id==generation && connected) startSharing(data) }
+        } else toast("Screen sharing cancelled.")
     }
-    override fun onCreate(savedInstanceState: Bundle?) {
+    override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (room != null || connecting?.isActive == true) {
-                    if (full) toggleFull() else android.app.AlertDialog.Builder(this@MainActivity)
-                        .setTitle("Leave the call?").setNegativeButton("Stay", null)
-                        .setPositiveButton("Leave") { _, _ -> leave() }.show()
-                } else finish()
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or WindowManager.LayoutParams.FLAG_SECURE)
+        PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(applicationContext).createInitializationOptions())
+        onBackPressedDispatcher.addCallback(this,object:OnBackPressedCallback(true){
+            override fun handleOnBackPressed(){
+                if(pc==null) finish()
+                else if(full) toggleFull()
+                else android.app.AlertDialog.Builder(this@MainActivity).setTitle("End private call?").setNegativeButton("Stay",null).setPositiveButton("End"){_,_->leave()}.show()
             }
         })
-        showHome()
+        home()
     }
-    private fun dp(n: Int) = (n * resources.displayMetrics.density + 0.5f).toInt()
-    private fun shape(color: Int, radius: Int = 18, stroke: Int? = null) = GradientDrawable().apply {
-        setColor(color); cornerRadius = dp(radius).toFloat(); if (stroke != null) setStroke(dp(1), stroke)
+    private fun dp(n:Int)=(n*resources.displayMetrics.density+0.5f).toInt()
+    private fun shape(color:Int,radius:Int=18)=GradientDrawable().apply{setColor(color);cornerRadius=dp(radius).toFloat()}
+    private fun label(s:String,size:Int,color:Int=ink,bold:Boolean=false)=TextView(this).apply{
+        text=s;textSize=size.toFloat();setTextColor(color);if(bold)typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL)
     }
-    private fun text(value: String, size: Int, color: Int = ink, bold: Boolean = false) = TextView(this).apply {
-        this.text = value; textSize = size.toFloat(); setTextColor(color)
-        if (bold) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    private fun col()=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
+    private fun row()=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
+    private fun gap(l:LinearLayout,n:Int){l.addView(View(this),LinearLayout.LayoutParams(1,dp(n)))}
+    private fun button(s:String,color:Int=panel,fg:Int=ink,action:()->Unit)=Button(this).apply{
+        text=s;isAllCaps=false;textSize=14f;setTextColor(fg);background=shape(color);backgroundTintList=null
+        minHeight=0;minimumHeight=0;setPadding(dp(8),dp(6),dp(8),dp(6));setOnClickListener{action()}
     }
-    private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-    private fun row() = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-    private fun gap(parent: LinearLayout, size: Int) { parent.addView(View(this), LinearLayout.LayoutParams(1, dp(size))) }
-    private fun button(label: String, color: Int = panel, foreground: Int = ink, click: () -> Unit) = Button(this).apply {
-        text = label; isAllCaps = false; textSize = 14f; setTextColor(foreground)
-        background = shape(color, 18); backgroundTintList = null
-        minHeight = 0; minimumHeight = 0; setPadding(dp(12), dp(8), dp(12), dp(8))
-        setOnClickListener { click() }
+    private fun field(hintText:String)=EditText(this).apply{
+        hint=hintText;setTextColor(ink);setHintTextColor(muted);textSize=14f;minLines=2;maxLines=4
+        background=shape(panel);setPadding(dp(12),dp(10),dp(12),dp(10));gravity=Gravity.TOP
+        inputType=android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
     }
-    private fun field(hintValue: String, secret: Boolean = false) = EditText(this).apply {
-        hint = hintValue; setSingleLine(true); textSize = 15f; setTextColor(ink); setHintTextColor(muted)
-        inputType = if (secret) InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-        background = shape(panel, 16); setPadding(dp(16), dp(14), dp(16), dp(14))
-        importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+    private fun wide(l:LinearLayout,b:View,h:Int=50){l.addView(b,LinearLayout.LayoutParams(-1,dp(h)))}
+    private fun home(message:String=""){
+        val scroll=ScrollView(this).apply{setBackgroundColor(bg);isFillViewport=true}
+        val body=col().apply{setPadding(dp(24),dp(24),dp(24),dp(24));gravity=Gravity.CENTER_VERTICAL}
+        val brand=row()
+        brand.addView(ImageView(this).apply{setImageResource(R.drawable.ic_avichat)},LinearLayout.LayoutParams(dp(48),dp(48)))
+        brand.addView(label("  AviChat",25,ink,true));body.addView(brand);gap(body,25)
+        body.addView(label("DIRECT • PRIVATE • NO ACCOUNT",12,accent,true));gap(body,10)
+        body.addView(label("Together,\nwherever you are.",34,ink,true));gap(body,10)
+        body.addView(label("Video calls and movie nights, phone to phone. No chat server, account or subscription.",16,muted));gap(body,22)
+        lan=CheckBox(this).apply{text="Same Wi-Fi only (no public STUN)";setTextColor(ink);buttonTintList=android.content.res.ColorStateList.valueOf(accent)}
+        body.addView(lan);gap(body,6)
+        wide(body,button("Create a private call",accent,bg){val localOnly=lan.isChecked;withPermissions{begin("offer",null,localOnly)}},56)
+        gap(body,18);body.addView(label("JOIN YOUR PARTNER",12,accent,true));gap(body,8)
+        input=field("Paste the invitation code here");body.addView(input);gap(body,8)
+        wide(body,button("Join with invitation"){try{
+            val code=Pairing.decode(input.text.toString(),"offer")
+            val localOnly=lan.isChecked
+            withPermissions{begin("answer",code,localOnly)}
+        }catch(e:Exception){status.text=e.message?:"Invalid invitation"}},52)
+        gap(body,12);status=label(message.ifBlank{"Use a trusted private channel to exchange the two pairing codes."},14,muted);body.addView(status)
+        gap(body,12);body.addView(label("Internet mode uses a public STUN address for discovery. Some mobile networks need a TURN relay and cannot connect in this version.",12,muted))
+        scroll.addView(body);setContentView(scroll)
     }
-    private fun showHome(message: String = "") {
-        val scroll = ScrollView(this).apply { isFillViewport = true; setBackgroundColor(bg) }
-        val body = column().apply { setPadding(dp(24), dp(26), dp(24), dp(24)); gravity = Gravity.CENTER_VERTICAL }
-        val header = row()
-        val logo = ImageView(this).apply { setImageResource(R.drawable.ic_avichat); background = shape(panel, 16); clipToOutline = true }
-        header.addView(logo, LinearLayout.LayoutParams(dp(50), dp(50)))
-        header.addView(text("  AviChat", 24, ink, true))
-        body.addView(header); gap(body, 34)
-        body.addView(text("TOGETHER, ANYWHERE", 12, violet, true)); gap(body, 10)
-        body.addView(text("Your favorite\nperson.\nOne tap away.", 38, ink, true)); gap(body, 12)
-        body.addView(text("Private video calls and shared movie nights, without a messaging inbox.", 16, muted)); gap(body, 25)
-        body.addView(text(if (manual) "CONNECT WITH A ROOM TOKEN" else "CONNECT TO YOUR PRIVATE ROOM", 12, violet, true)); gap(body, 10)
-        endpoint = field(if (manual) "wss://your-project.livekit.cloud" else "https://your-own-server.example.com/join")
-        endpoint.setText(prefs.getString(if (manual) "server" else "endpoint", ""))
-        body.addView(endpoint, LinearLayout.LayoutParams(-1, dp(56))); gap(body, 10)
-        credential = field(if (manual) "Participant access token" else "Your private access code", true)
-        body.addView(credential, LinearLayout.LayoutParams(-1, dp(56))); gap(body, 10)
-        encryptionKey = field("Shared encryption key (32+ characters)", true)
-        body.addView(encryptionKey, LinearLayout.LayoutParams(-1, dp(56))); gap(body, 14)
-        join = button("Join video call", violet, bg) {
-            if (connecting?.isActive == true) return@button
-            if (endpoint.text.isNullOrBlank() || credential.text.isNullOrBlank() || encryptionKey.text.toString().trim().length < 32) { setHomeStatus("Enter server, access code and shared encryption key (32+ characters)."); return@button }
-            if (allowed()) connect() else permissions.launch(arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO))
+    private fun allowed()=listOf(Manifest.permission.CAMERA,Manifest.permission.RECORD_AUDIO).all{checkSelfPermission(it)==PackageManager.PERMISSION_GRANTED}
+    private fun withPermissions(work:()->Unit){
+        if(allowed())work() else{permissionAction=work;permissions.launch(arrayOf(Manifest.permission.CAMERA,Manifest.permission.RECORD_AUDIO))}
+    }
+    private fun startServiceForCall(project:Boolean,work:()->Unit){
+        CallService.onReady=work
+        CallService.onError={error->toast(error);if(!project)leave("Unable to start call: "+error)}
+        try{startForegroundService(Intent(this,CallService::class.java).putExtra("projection",project))}
+        catch(e:Exception){CallService.onReady=null;CallService.onError=null;toast(e.message?:"Service unavailable");if(!project)leave("Unable to start call")}
+    }
+    private fun begin(kind:String,offer:Pairing.Code?,localOnly:Boolean){
+        if(pc!=null)return
+        generation++;val id=generation
+        role=kind;session=offer?.session?:UUID.randomUUID().toString();localCode="";localReady=false;pendingType=""
+        connected=false;camera=true;mic=true;front=true;sharing=false
+        status.text="Starting private connection…"
+        startServiceForCall(false){
+            if(id!=generation||isDestroyed)return@startServiceForCall
+            try{
+                initialize(localOnly,id)
+                showCall()
+                if(offer==null)createDescription("offer")
+                else setRemote(offer){createDescription("answer")}
+            }catch(e:Exception){leave("Could not start: "+(e.message?:"Unknown error"))}
         }
-        body.addView(join, LinearLayout.LayoutParams(-1, dp(56))); gap(body, 8)
-        progress = ProgressBar(this).apply { visibility = View.GONE; indeterminateTintList = ColorStateList.valueOf(violet) }
-        body.addView(progress, LinearLayout.LayoutParams(dp(28), dp(28)).apply { gravity = Gravity.CENTER })
-        status = text(message, 14, muted); status.gravity = Gravity.CENTER
-        body.addView(status); gap(body, 10)
-        body.addView(button(if (manual) "Use private access code instead" else "Advanced: use a room token") { if (connecting?.isActive != true) { manual = !manual; showHome() } }, LinearLayout.LayoutParams(-1, dp(48)))
-        gap(body, 16); body.addView(text("No accounts or recordings. Connect to your own AviChat server.", 12, muted))
-        scroll.addView(body); setContentView(scroll)
     }
-    private fun allowed() = listOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO).all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
-    private fun setHomeStatus(message: String) { status.text = message }
-    private suspend fun fetchAccess(address: String, code: String): Pair<String, String> = withContext(Dispatchers.IO) {
-        val url = URL(address)
-        require(url.protocol == "https") { "Use an HTTPS token endpoint." }
-        val request = url.openConnection() as HttpsURLConnection
-        try {
-            request.requestMethod = "POST"; request.connectTimeout = 15000; request.readTimeout = 15000
-            request.instanceFollowRedirects = false
-            request.doOutput = true; request.setRequestProperty("Content-Type", "application/json")
-            request.outputStream.use { it.write(JSONObject().put("code", code).toString().toByteArray(Charsets.UTF_8)) }
-            if (request.responseCode != 200) error("Access denied or server unavailable (HTTP " + request.responseCode + ").")
-            val result = JSONObject(request.inputStream.bufferedReader().use { it.readText() })
-            result.getString("server_url") to result.getString("participant_token")
-        } finally { request.disconnect() }
-    }
-    private fun connect() {
-        val address = endpoint.text.toString().trim(); val secret = credential.text.toString().trim()
-        val useManual = manual
-        val privateKey = encryptionKey.text.toString().trim()
-        join.isEnabled = false; progress.visibility = View.VISIBLE
-        setHomeStatus("Establishing secure connection…")
-        connecting = lifecycleScope.launch {
-            try {
-                val (url, token) = if (useManual) address to secret else fetchAccess(address, secret)
-                require(url.startsWith("wss://")) { "A secure wss:// media server is required." }
-                prefs.edit().putString(if (useManual) "server" else "endpoint", address).apply()
-                credential.text.clear(); encryptionKey.text.clear()
-                val active = LiveKit.create(applicationContext, RoomOptions(
-                    adaptiveStream = true, dynacast = true, e2eeOptions = E2EEOptions(sharedKey = privateKey),
-                    videoTrackCaptureDefaults = LocalVideoTrackOptions(captureParams = VideoCaptureParameter(1280, 720, 30)),
-                    videoTrackPublishDefaults = VideoTrackPublishDefaults(videoEncoding = VideoEncoding(1_800_000, 30)),
-                    screenShareTrackCaptureDefaults = LocalVideoTrackOptions(isScreencast = true, captureParams = VideoCaptureParameter(1920, 1080, 30, false)),
-                    screenShareTrackPublishDefaults = VideoTrackPublishDefaults(videoEncoding = VideoEncoding(4_500_000, 30))
-                ))
-                room = active
-                active.connect(url, token)
-                connected = true; microphone = true; camera = true; front = true
-                startForegroundService(Intent(this@MainActivity, CallService::class.java))
-                showCall(active)
-                observer = lifecycleScope.launch {
-                    active.events.collect { event ->
-                        if (room !== active) return@collect
-                        when (event) {
-                            is RoomEvent.Reconnecting -> callStatus.text = "Reconnecting…"
-                            is RoomEvent.Reconnected -> { refresh(); callStatus.text = "Connected again" }
-                            is RoomEvent.Disconnected -> { leave("Call disconnected. Join again to reconnect.") }
-                            else -> refresh()
-                        }
-                    }
+    @SuppressLint("MissingPermission")
+    private fun initialize(localOnly:Boolean,id:Int){
+        check(allowed())
+        egl=EglBase.create()
+        val manager=getSystemService(AudioManager::class.java)
+        previousMode=manager.mode;previousSpeaker=manager.isSpeakerphoneOn
+        manager.mode=AudioManager.MODE_IN_COMMUNICATION;manager.isSpeakerphoneOn=true;audioModeChanged=true
+        adm=JavaAudioDeviceModule.builder(applicationContext)
+            .setUseHardwareAcousticEchoCanceler(true)
+            .setUseHardwareNoiseSuppressor(true)
+            .setAudioBufferCallback { buffer,format,channels,rate,bytes,time ->
+                synchronized(audioLock){screenAudio?.onBuffer(buffer,format,channels,rate,bytes,time)?:time}
+            }.createAudioDeviceModule()
+        val f=PeerConnectionFactory.builder().setAudioDeviceModule(adm)
+            .setVideoEncoderFactory(DefaultVideoEncoderFactory(egl!!.eglBaseContext,true,true))
+            .setVideoDecoderFactory(DefaultVideoDecoderFactory(egl!!.eglBaseContext)).createPeerConnectionFactory()
+        factory=f
+        val ice=if(localOnly)emptyList() else listOf(PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer())
+        val config=PeerConnection.RTCConfiguration(ice).apply{sdpSemantics=PeerConnection.SdpSemantics.UNIFIED_PLAN}
+        val p=f.createPeerConnection(config,object:PeerConnection.Observer{
+            override fun onSignalingChange(state:PeerConnection.SignalingState){}
+            override fun onIceConnectionChange(state:PeerConnection.IceConnectionState){onMain(id){iceState(state)}}
+            override fun onIceConnectionReceivingChange(receiving:Boolean){}
+            override fun onIceGatheringChange(state:PeerConnection.IceGatheringState){if(state==PeerConnection.IceGatheringState.COMPLETE)onMain(id){publishCode()}}
+            override fun onIceCandidate(candidate:IceCandidate){}
+            override fun onIceCandidatesRemoved(candidates:Array<IceCandidate>){}
+            override fun onAddStream(stream:MediaStream){}
+            override fun onRemoveStream(stream:MediaStream){}
+            override fun onDataChannel(channel:DataChannel){}
+            override fun onRenegotiationNeeded(){}
+            override fun onAddTrack(receiver:RtpReceiver,streams:Array<MediaStream>){
+                val track=receiver.track() as? VideoTrack ?:return
+                onMain(id){
+                    if(viewReady && remoteTrack!==track){remoteTrack?.removeSink(remoteView);remoteTrack=track;track.addSink(remoteView);empty.visibility=View.GONE}
                 }
-                if (!active.localParticipant.setMicrophoneEnabled(true)) { microphone = false; notify("Microphone unavailable.") }
-                if (!active.localParticipant.setCameraEnabled(true)) { camera = false; notify("Camera unavailable.") }
-                refresh()
-            } catch (e: CancellationException) { throw e }
-            catch (e: Exception) { leave("Unable to connect: " + (e.message?.take(150) ?: "Check the server and access code.")) }
-        }
-    }
-    private fun showCall(active: Room) {
-        val root = column().apply { setBackgroundColor(bg) }
-        topBar = row().apply { setPadding(dp(16), dp(8), dp(12), dp(8)) }
-        val header = column()
-        header.addView(text("AviChat", 21, ink, true))
-        callStatus = text("Connected • waiting for partner", 12, violet)
-        header.addView(callStatus)
-        topBar.addView(header, LinearLayout.LayoutParams(0, -2, 1f))
-        topBar.addView(button("Full screen") { toggleFull() }, LinearLayout.LayoutParams(-2, dp(44)))
-        root.addView(topBar)
-        val stage = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
-        remoteView = TextureViewRenderer(this)
-        selfView = TextureViewRenderer(this)
-        pipView = TextureViewRenderer(this)
-        for (renderer in listOf(remoteView, selfView, pipView)) {
-            active.initVideoRenderer(renderer)
-            renderer.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FIT)
-        }
-        selfView.setMirror(true)
-        stage.addView(remoteView, FrameLayout.LayoutParams(-1, -1))
-        empty = text("Waiting for your partner…", 17, muted).apply { gravity = Gravity.CENTER; setPadding(dp(24), 0, dp(24), 0) }
-        stage.addView(empty, FrameLayout.LayoutParams(-1, -1))
-        pipFrame = FrameLayout(this).apply { background = shape(panel, 16); clipToOutline = true; visibility = View.GONE }
-        pipFrame.addView(pipView, FrameLayout.LayoutParams(-1, -1))
-        stage.addView(pipFrame, FrameLayout.LayoutParams(dp(116), dp(150), Gravity.TOP or Gravity.START).apply { setMargins(dp(12), dp(12), 0, 0) })
-        selfFrame = FrameLayout(this).apply { background = shape(panel, 16); clipToOutline = true; visibility = View.GONE }
-        selfFrame.addView(selfView, FrameLayout.LayoutParams(-1, -1))
-        stage.addView(selfFrame, FrameLayout.LayoutParams(dp(112), dp(148), Gravity.TOP or Gravity.END).apply { setMargins(0, dp(12), dp(12), 0) })
-        stage.setOnClickListener { if (full) toggleFull() }
-        root.addView(stage, LinearLayout.LayoutParams(-1, 0, 1f))
-        controls = column().apply { setPadding(dp(10), dp(8), dp(10), dp(10)) }
-        val first = row()
-        micButton = button("Mute") { runAction {
-            val target = !microphone
-            if (room?.localParticipant?.setMicrophoneEnabled(target) == true) microphone = target else notify("Could not change audio.")
-        } }
-        camButton = button("Camera off") { runAction {
-            val target = !camera
-            if (room?.localParticipant?.setCameraEnabled(target) == true) camera = target else notify("Could not change camera.")
-        } }
-        val flip = button("Flip") { runAction {
-            val local = room?.localParticipant?.getTrackPublication(Track.Source.CAMERA)?.track as? LocalVideoTrack
-            if (local != null && camera) { local.switchCamera(); front = !front; selfView.setMirror(front) }
-        } }
-        val end = button("Leave", red, bg) { leave() }
-        for (b in listOf(micButton, camButton, flip, end)) first.addView(b, LinearLayout.LayoutParams(0, dp(48), 1f).apply { setMargins(dp(3),0,dp(3),0) })
-        controls.addView(first); gap(controls, 7)
-        shareButton = button("Share screen + sound", violet, bg) {
-            if (sharing) runAction { stopSharing() }
-            else if (action?.isActive != true) {
-                val capture = { screenPermission.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent()) }
-                if (microphone) capture() else android.app.AlertDialog.Builder(this)
-                    .setTitle("Enable audio for sharing?")
-                    .setMessage("Movie sound uses the microphone audio track. Continuing will also turn your microphone back on.")
-                    .setNegativeButton("Cancel", null).setPositiveButton("Continue") { _, _ -> capture() }.show()
             }
+        })?:error("Could not initialize peer connection")
+        pc=p
+        audioSource=f.createAudioSource(MediaConstraints())
+        audioTrack=f.createAudioTrack("voice",audioSource)
+        p.addTrack(audioTrack,listOf("avichat"))
+        val enumerator=Camera2Enumerator(this)
+        val name=enumerator.deviceNames.firstOrNull{enumerator.isFrontFacing(it)}?:enumerator.deviceNames.firstOrNull()?:error("No camera available")
+        front=enumerator.isFrontFacing(name)
+        cameraCapturer=enumerator.createCapturer(name,null)?:error("Camera unavailable")
+        cameraHelper=SurfaceTextureHelper.create("AviCamera",egl!!.eglBaseContext)
+        cameraSource=f.createVideoSource(false)
+        cameraCapturer!!.initialize(cameraHelper,this,cameraSource!!.capturerObserver)
+        cameraTrack=f.createVideoTrack("camera",cameraSource)
+        cameraCapturer!!.startCapture(1280,720,30)
+        videoSender=p.addTrack(cameraTrack,listOf("avichat"))
+        tune(1800000)
+    }
+    private fun onMain(id:Int,work:()->Unit){handler.post{if(id==generation&&!isDestroyed)work()}}
+    private fun createDescription(type:String){
+        val p=pc?:return
+        val id=generation
+        pendingType=type;localReady=false
+        status.text="Gathering network addresses…"
+        val observer=object:SdpObserver{
+            override fun onCreateSuccess(sdp:SessionDescription){onMain(id){
+                p.setLocalDescription(object:SdpObserver{
+                    override fun onSetSuccess(){onMain(id){
+                        localReady=true
+                        if(p.iceGatheringState()==PeerConnection.IceGatheringState.COMPLETE)publishCode()
+                        else handler.postDelayed({if(id==generation&&localReady&&localCode.isEmpty())publishCode()},15000)
+                    }}
+                    override fun onSetFailure(error:String){onMain(id){fail("Cannot create code: "+error)}}
+                    override fun onCreateSuccess(sdp:SessionDescription){}
+                    override fun onCreateFailure(error:String){}
+                },sdp)
+            }}
+            override fun onCreateFailure(error:String){onMain(id){fail(error)}}
+            override fun onSetSuccess(){}
+            override fun onSetFailure(error:String){}
         }
-        controls.addView(shareButton, LinearLayout.LayoutParams(-1, dp(48)))
-        root.addView(controls); setContentView(root); viewsReady = true
+        if(type=="offer")p.createOffer(observer,MediaConstraints()) else p.createAnswer(observer,MediaConstraints())
     }
-    private fun refresh() {
-        val r = room ?: return
-        if (!viewsReady) return
-        val partner = r.remoteParticipants.values.firstOrNull()
-        fun video(source: Track.Source): VideoTrack? {
-            val p = partner?.getTrackPublication(source) ?: return null
-            return if (p.muted) null else p.track as? VideoTrack
+    private fun setRemote(code:Pairing.Code,done:()->Unit){
+        val id=generation
+        val type=if(code.type=="offer")SessionDescription.Type.OFFER else SessionDescription.Type.ANSWER
+        pc?.setRemoteDescription(object:SdpObserver{
+            override fun onSetSuccess(){onMain(id){done()}}
+            override fun onSetFailure(error:String){onMain(id){fail("Could not accept code: "+error)}}
+            override fun onCreateSuccess(sdp:SessionDescription){}
+            override fun onCreateFailure(error:String){}
+        },SessionDescription(type,code.sdp))
+    }
+    private fun publishCode(){
+        if(!localReady||pendingType.isBlank()||localCode.isNotEmpty())return
+        val sdp=pc?.localDescription?.description?:return
+        if(!sdp.contains("a=candidate:")){status.text="No network addresses found. End and retry on Wi-Fi.";return}
+        localCode=Pairing.encode(pendingType,session,sdp)
+        output.setText(localCode);outputBox.visibility=View.VISIBLE
+        status.text=if(role=="offer")"Send invitation, then paste her response below." else "Send this response back to your partner."
+        if(role=="offer")applyAnswer.isEnabled=true
+    }
+    private fun fail(error:String){status.text=error.take(180);toast("End the call and retry if pairing fails.")}
+    private fun iceState(state:PeerConnection.IceConnectionState){
+        connected=state==PeerConnection.IceConnectionState.CONNECTED||state==PeerConnection.IceConnectionState.COMPLETED
+        when(state){
+            PeerConnection.IceConnectionState.CONNECTED,PeerConnection.IceConnectionState.COMPLETED->{status.text="Direct encrypted connection";codeBox.visibility=View.GONE}
+            PeerConnection.IceConnectionState.CHECKING->status.text="Connecting directly…"
+            PeerConnection.IceConnectionState.DISCONNECTED->status.text="Connection interrupted • waiting for recovery"
+            PeerConnection.IceConnectionState.FAILED->status.text="Direct connection blocked. Try both on Wi-Fi, or end and pair again."
+            else->{}
         }
-        val screen = video(Track.Source.SCREEN_SHARE)
-        val face = video(Track.Source.CAMERA)
-        val target = screen ?: face
-        if (remoteTrack !== target) {
-            remoteTrack?.removeRenderer(remoteView); remoteTrack = target; target?.addRenderer(remoteView)
+        shareButton.isEnabled=connected||sharing
+    }
+    private fun showCall(){
+        val root=col().apply{setBackgroundColor(bg)}
+        top=row().apply{setPadding(dp(14),dp(8),dp(8),dp(8))}
+        val title=col();title.addView(label("AviChat",21,ink,true));status=label("Preparing private room…",12,accent);title.addView(status)
+        top.addView(title,LinearLayout.LayoutParams(0,-2,1f))
+        top.addView(button("Full screen"){toggleFull()},LinearLayout.LayoutParams(-2,dp(42)));root.addView(top)
+        codeBox=col().apply{setPadding(dp(12),dp(6),dp(12),dp(6))}
+        outputBox=col().apply{visibility=View.GONE}
+        output=field("Your pairing code").apply{keyListener=null;setTextIsSelectable(true);maxLines=2}
+        outputBox.addView(output)
+        val actions=row()
+        actions.addView(button("Copy code",accent,bg){if(localCode.isNotBlank()){getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("AviChat",localCode));toast("Code copied")}},LinearLayout.LayoutParams(0,dp(42),1f))
+        actions.addView(button("Share code"){if(localCode.isNotBlank())startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,localCode),"Send private pairing code"))},LinearLayout.LayoutParams(0,dp(42),1f))
+        outputBox.addView(actions);codeBox.addView(outputBox)
+        input=field("Paste response code")
+        applyAnswer=button("Connect with response",accent,bg){try{
+            val answer=Pairing.decode(input.text.toString(),"answer")
+            require(answer.session==session){"This response belongs to a different call"}
+            applyAnswer.isEnabled=false
+            setRemote(answer){status.text="Connecting directly…";codeBox.visibility=View.GONE}
+        }catch(e:Exception){status.text=e.message?:"Invalid response"}}
+        applyAnswer.isEnabled=false
+        if(role=="offer"){gap(codeBox,5);codeBox.addView(input);wide(codeBox,applyAnswer,44)}
+        root.addView(codeBox)
+        val stage=FrameLayout(this).apply{setBackgroundColor(Color.BLACK)}
+        remoteView=SurfaceViewRenderer(this);selfView=SurfaceViewRenderer(this)
+        remoteView.init(egl!!.eglBaseContext,null);remoteView.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FIT)
+        selfView.init(egl!!.eglBaseContext,null);selfView.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL);selfView.setMirror(front);selfView.setZOrderMediaOverlay(true)
+        stage.addView(remoteView,FrameLayout.LayoutParams(-1,-1))
+        empty=label("Waiting for your partner",17,muted).apply{gravity=Gravity.CENTER}
+        stage.addView(empty,FrameLayout.LayoutParams(-1,-1))
+        selfFrame=FrameLayout(this).apply{background=shape(panel);addView(selfView,FrameLayout.LayoutParams(-1,-1))}
+        stage.addView(selfFrame,FrameLayout.LayoutParams(dp(108),dp(142),Gravity.TOP or Gravity.END).apply{setMargins(0,dp(10),dp(10),0)})
+        stage.setOnClickListener{if(full)toggleFull()}
+        root.addView(stage,LinearLayout.LayoutParams(-1,0,1f))
+        controls=col().apply{setPadding(dp(9),dp(6),dp(9),dp(10))}
+        val buttons=row()
+        micButton=button("Mute"){mic=!mic;audioTrack?.setEnabled(mic);micButton.text=if(mic)"Mute" else "Unmute"}
+        cameraButton=button("Camera off"){camera=!camera;cameraTrack?.setEnabled(camera);selfFrame.visibility=if(camera&&!full)View.VISIBLE else View.GONE;cameraButton.text=if(camera)"Camera off" else "Camera on"}
+        val flip=button("Flip"){cameraCapturer?.switchCamera(object:CameraVideoCapturer.CameraSwitchHandler{
+            override fun onCameraSwitchDone(isFrontCamera:Boolean){handler.post{if(viewReady){front=isFrontCamera;selfView.setMirror(front)}}}
+            override fun onCameraSwitchError(error:String){handler.post{toast(error)}}
+        })}
+        for(b in listOf(micButton,cameraButton,flip,button("End",red,bg){leave()}))buttons.addView(b,LinearLayout.LayoutParams(0,dp(48),1f).apply{setMargins(dp(2),0,dp(2),0)})
+        controls.addView(buttons);gap(controls,6)
+        shareButton=button("Share screen + sound",accent,bg){
+            if(sharing)stopSharing()
+            else if(connected){
+                val launch={projection.launch(getSystemService(MediaProjectionManager::class.java).createScreenCaptureIntent())}
+                if(mic)launch() else android.app.AlertDialog.Builder(this).setTitle("Enable audio?").setMessage("Movie audio is mixed with your microphone. Continuing turns your microphone on.").setNegativeButton("Cancel",null).setPositiveButton("Continue"){_,_->mic=true;audioTrack?.setEnabled(true);micButton.text="Mute";launch()}.show()
+            }
+        };shareButton.isEnabled=false
+        wide(controls,shareButton,48);root.addView(controls);setContentView(root)
+        viewReady=true;cameraTrack?.addSink(selfView)
+    }
+    private fun tune(bitrate:Int){
+        runCatching{
+            val sender=videoSender?:return
+            val params=sender.parameters
+            params.encodings.forEach{it.maxBitrateBps=bitrate;it.maxFramerate=30}
+            sender.setParameters(params)
         }
-        val inset = if (screen != null) face else null
-        if (pipTrack !== inset) { pipTrack?.removeRenderer(pipView); pipTrack = inset; inset?.addRenderer(pipView) }
-        pipFrame.visibility = if (inset != null) View.VISIBLE else View.GONE
-        val localPub = r.localParticipant.getTrackPublication(Track.Source.CAMERA)
-        val local = if (camera && localPub?.muted == false) localPub.track as? VideoTrack else null
-        if (selfTrack !== local) { selfTrack?.removeRenderer(selfView); selfTrack = local; local?.addRenderer(selfView) }
-        selfFrame.visibility = if (local != null && !full) View.VISIBLE else View.GONE
-        empty.visibility = if (target == null) View.VISIBLE else View.GONE
-        empty.text = if (partner == null) "Waiting for your partner…" else "Partner's camera is off"
-        val activeShare = r.localParticipant.getTrackPublication(Track.Source.SCREEN_SHARE)?.track != null
-        if (sharing && !activeShare) { cleanupAudio(); sharing = false }
-        callStatus.text = when { screen != null -> "Watching together • partner's screen"; sharing -> "Sharing your screen"; partner != null -> "Connected • " + partner.connectionQuality.toString().lowercase(); else -> "Connected • waiting for partner" }
-        micButton.text = if (microphone) if (sharing) "Mute all" else "Mute" else "Unmute"
-        camButton.text = if (camera) "Camera off" else "Camera on"
-        shareButton.text = if (sharing) "Stop sharing" else "Share screen + sound"
     }
-    private fun toggleFull() {
-        full = !full
-        topBar.visibility = if (full) View.GONE else View.VISIBLE
-        controls.visibility = if (full) View.GONE else View.VISIBLE
-        if (full) { window.decorView.systemUiVisibility = 5894; selfFrame.visibility = View.GONE }
-        else { window.decorView.systemUiVisibility = 0; refresh() }
+    @SuppressLint("MissingPermission")
+    private fun startSharing(data:Intent){
+        if(!connected||sharing||!allowed())return
+        val id=generation
+        try{
+            val f=factory?:return
+            val c=ScreenCapturerAndroid(data,object:MediaProjection.Callback(){
+                override fun onStop(){onMain(id){if(sharing)stopSharing()}}
+            })
+            screenCapturer=c
+            screenHelper=SurfaceTextureHelper.create("AviScreen",egl!!.eglBaseContext)
+            screenSource=f.createVideoSource(true)
+            c.initialize(screenHelper,this,screenSource!!.capturerObserver)
+            val dm=resources.displayMetrics
+            val scale=minOf(1f,1920f/maxOf(dm.widthPixels,dm.heightPixels),1080f/minOf(dm.widthPixels,dm.heightPixels))
+            c.startCapture(maxOf(2,(dm.widthPixels*scale).toInt()/2*2),maxOf(2,(dm.heightPixels*scale).toInt()/2*2),30)
+            screenTrack=f.createVideoTrack("screen",screenSource)
+            check(videoSender?.setTrack(screenTrack,false)==true){"Could not switch to screen"}
+            sharing=true;tune(4500000)
+            try{synchronized(audioLock){screenAudio=ScreenAudioCapturer(c.mediaProjection).apply{gain=0.65f}}}
+            catch(e:Exception){toast("Screen sharing started without playback audio")}
+            shareButton.text="Stop sharing";status.text="Sharing screen • voice stays connected"
+            toast("Only permitted apps can share sound. Use headphones.")
+        }catch(e:Exception){stopSharing();toast(e.message?:"Screen capture failed")}
     }
-    private fun notify(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-    private fun runAction(block: suspend () -> Unit) {
-        if (action?.isActive == true || !connected) return
-        action = lifecycleScope.launch {
-            try { block() } catch (e: CancellationException) { throw e }
-            catch (e: Exception) { notify(e.message?.take(140) ?: "Action failed. Try again.") }
-            finally { refresh() }
+    private fun stopSharing(restartService:Boolean=true){
+        sharing=false
+        synchronized(audioLock){runCatching{screenAudio?.releaseAudioResources()};screenAudio=null}
+        runCatching{videoSender?.setTrack(cameraTrack,false)}
+        runCatching{screenCapturer?.stopCapture()};runCatching{screenCapturer?.dispose()};screenCapturer=null
+        runCatching{screenTrack?.dispose()};screenTrack=null
+        runCatching{screenSource?.dispose()};screenSource=null
+        runCatching{screenHelper?.dispose()};screenHelper=null
+        tune(1800000)
+        if(viewReady){shareButton.text="Share screen + sound";shareButton.isEnabled=connected;status.text=if(connected)"Direct encrypted connection" else "Connection interrupted"}
+        if(restartService&&pc!=null)startServiceForCall(false){}
+    }
+    private fun toggleFull(){
+        if(!viewReady)return
+        full=!full;top.visibility=if(full)View.GONE else View.VISIBLE;controls.visibility=if(full)View.GONE else View.VISIBLE
+        selfFrame.visibility=if(!full&&camera)View.VISIBLE else View.GONE
+        window.decorView.systemUiVisibility=if(full)5894 else 0
+    }
+    private fun toast(s:String)=Toast.makeText(this,s,Toast.LENGTH_LONG).show()
+    private fun leave(message:String="",showHome:Boolean=true){
+        generation++;connected=false;CallService.onReady=null;CallService.onError=null
+        stopSharing(false)
+        if(viewReady){
+            runCatching{remoteTrack?.removeSink(remoteView);cameraTrack?.removeSink(selfView)}
+            runCatching{remoteView.release()};runCatching{selfView.release()}
         }
+        viewReady=false;remoteTrack=null
+        runCatching{cameraCapturer?.stopCapture()};runCatching{cameraCapturer?.dispose()};cameraCapturer=null
+        runCatching{pc?.close()};runCatching{pc?.dispose()};pc=null;videoSender=null
+        runCatching{cameraTrack?.dispose()};cameraTrack=null
+        runCatching{audioTrack?.dispose()};audioTrack=null
+        runCatching{cameraSource?.dispose()};cameraSource=null
+        runCatching{audioSource?.dispose()};audioSource=null
+        runCatching{cameraHelper?.dispose()};cameraHelper=null
+        runCatching{factory?.dispose()};factory=null
+        runCatching{adm?.release()};adm=null
+        runCatching{egl?.release()};egl=null
+        if(audioModeChanged){val m=getSystemService(AudioManager::class.java);m.mode=previousMode;m.isSpeakerphoneOn=previousSpeaker;audioModeChanged=false}
+        stopService(Intent(this,CallService::class.java));full=false;window.decorView.systemUiVisibility=0
+        if(showHome&&!isFinishing&&!isDestroyed)home(message)
     }
-    @android.annotation.SuppressLint("MissingPermission")
-    private suspend fun startSharing(data: Intent) {
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { notify("Microphone permission is required for sound sharing."); return }
-        val participant = room?.localParticipant ?: return
-        if (!participant.setScreenShareEnabled(true, ScreenCaptureParams(data))) { notify("Screen sharing could not start."); return }
-        sharing = true
-        try {
-            if (!participant.setMicrophoneEnabled(true)) { notify("Sharing video only: audio unavailable."); return }
-            microphone = true
-            val screen = participant.getTrackPublication(Track.Source.SCREEN_SHARE)?.track as? LocalVideoTrack
-            val mic = participant.getTrackPublication(Track.Source.MICROPHONE)?.track as? LocalAudioTrack
-            if (screen != null && mic != null) {
-                audioCapture = ScreenAudioCapturer.createFromScreenShareTrack(screen)
-                audioCapture?.gain = 0.65f
-                if (audioCapture != null) mic.setAudioBufferCallback(audioCapture!!) else notify("Playback audio is unavailable on this device.")
-            } else notify("Sharing video only: audio unavailable.")
-            notify("Screen is live. Only apps allowing playback capture can share sound.")
-        } catch (e: Exception) { cleanupAudio(); notify("Screen is live, but playback audio could not start.") }
-    }
-    private fun cleanupAudio() {
-        (room?.localParticipant?.getTrackPublication(Track.Source.MICROPHONE)?.track as? LocalAudioTrack)?.setAudioBufferCallback(null)
-        audioCapture?.releaseAudioResources(); audioCapture = null
-    }
-    private suspend fun stopSharing() {
-        cleanupAudio()
-        room?.localParticipant?.setScreenShareEnabled(false)
-        sharing = false
-    }
-    private fun leave(message: String = "") {
-        connecting?.cancel(); connecting = null; action?.cancel(); action = null; observer?.cancel(); observer = null
-        connected = false
-        runCatching { cleanupAudio() }
-        if (viewsReady) {
-            runCatching { remoteTrack?.removeRenderer(remoteView); selfTrack?.removeRenderer(selfView); pipTrack?.removeRenderer(pipView) }
-            for (renderer in listOf(remoteView, selfView, pipView)) runCatching { renderer.release() }
-        }
-        viewsReady = false; remoteTrack = null; selfTrack = null; pipTrack = null
-        val old = room; room = null
-        runCatching { old?.disconnect() }; runCatching { old?.release() }
-        stopService(Intent(this, CallService::class.java))
-        sharing = false; full = false; window.decorView.systemUiVisibility = 0
-        if (!isFinishing && !isDestroyed) showHome(message)
-    }
-    override fun onDestroy() { leave(); super.onDestroy() }
+    override fun onDestroy(){leave(showHome=false);handler.removeCallbacksAndMessages(null);super.onDestroy()}
 }

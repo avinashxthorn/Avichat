@@ -1,23 +1,20 @@
-# AviChat 2 — self-hosted private video calls
+# AviChat 3 — phone-to-phone
+Native Android APK with direct WebRTC, manual offer/answer pairing, DTLS-SRTP encrypted media. No LiveKit cloud account, API key, database, signaling backend, media server, subscription, laptop or hosting required. Uses the existing open-source Android WebRTC library bundled by the LiveKit SDK; only its local screen-audio capture helper is used, not any hosted service or LiveKit room API.
 
-Native Android, own media server, no LiveKit Cloud, Firebase, Supabase, Cloudflare Workers, external API account or database. Uses open-source LiveKit WebRTC server and Android library, not direct P2P.
+## Install
+GitHub Actions → latest successful Build AviChat APK → AviChat-Android artifact. Extract the APK and install on both phones (Android 10+). Debug build for personal testing.
 
-## One-time setup
-You need a Linux PC/server with Docker Compose v2, Python 3, reachable public IPv4 and DNS hostname pointing to that IP. A home connection behind carrier-grade NAT cannot normally host this without a reachable relay. A VPS, electricity and bandwidth can cost money. Choose a host near both users.
+## Connect
+1. Open AviChat on phone A; tap Create a private call, grant camera/microphone permissions.
+2. Wait for the invitation. Copy or share the code through a trusted private channel.
+3. On phone B paste invitation, tap Join with invitation and grant permissions. Wait for response code.
+4. Send response code back to A. A pastes response and taps Connect with response.
+5. Once connected use camera, mute, flip, full screen and Share screen + sound. Android asks permission before screen capture. Stop sharing restores camera.
 
-Clone repository and run in server directory:
-```sh
-python3 setup.py YOUR_DNS_HOSTNAME YOUR_PUBLIC_IPV4
-docker compose up -d
-docker compose logs --tail=100
-```
-Host/router/cloud firewall: allow inbound TCP 80,443 (TLS), TCP 7881 (ICE fallback), UDP 3478 (TURN/STUN), UDP 50000–50100 (media). Keep TCP 7880 and 8090 inaccessible publicly. Restrict SSH. Caddy obtains a public TLS certificate. TURN/TLS is not included, so restrictive networks may fail. Check https://YOUR_DNS_HOSTNAME/health for admission health; test media with two devices. Generated credentials are excluded from Git; protect server/private/. Do not rerun setup over an existing config.
+Pairing codes contain network addresses and cryptographic session fingerprints; keep them private and exchange via an authenticated channel. They are fresh per call. No ongoing automatic signaling. Internet mode uses a public Google STUN address without registration; same Wi-Fi mode omits STUN. Set same Wi-Fi mode on both devices if desired. No TURN relay: direct connection can fail with carrier-grade NAT or restrictive Wi-Fi. Try different networks or same Wi-Fi; no guarantee across mobile data. Reconnection may recover brief interruption; otherwise repeat pairing. No background incoming-call ringing.
 
-## APK
-GitHub Actions → latest successful Build AviChat APK → AviChat-Android artifact. Extract and install debug APK on both Android 10+ phones. Open server/private/pairing.txt on your host. Enter the server URL and distinct access codes on the two phones. Both use the same separate encryption key, generated locally e.g. python3 -c 'import secrets; print(secrets.token_urlsafe(32))'. Exchange privately, do not store it on server. Tokens are generated automatically and expire after 15 minutes for joining. No API account setup. Both open the app and join; no incoming call push ringing.
+## Quality and limits
+Camera 720p/30 target; screen up to 1080p/30 target, adaptive WebRTC congestion control. Screen replaces outgoing camera feed while voice remains available. Playback audio capture depends on Android and the source app's policy; protected movies may show black or silent. Mute disables both voice and mixed sound. Use headphones. Screen capture rotation and physical device behavior require testing. App window is protected against capture to avoid leaking pairing codes; use Android capture permission and then switch to the movie app. No remote video recording.
 
-## Media
-720p/30 camera, 1080p/30 screen targets, adaptive bitrate and reconnect, internal audio where Android permits, full-screen view, mute and camera controls. Shared key enables SDK frame encryption; not independently audited. No recordings. DRM-protected media may not capture. Actual quality depends on bandwidth, host location and device. Test on two physical devices including rotation, screen sound, reconnection, wrong encryption keys and long calls. This deployment has not yet been tested on a live host.
-
-## Maintenance
-docker compose logs -f; docker compose down; docker compose up -d. Update pinned images after review. No Redis necessary for single node.
+## Verify
+Test same Wi-Fi first with an ordinary local video, then independent Wi-Fi and mobile data. Check pairing, mic, camera, screen, playback audio, rotation, mute, stopping capture, and teardown. Actual connection and device performance are not verified by APK compilation alone. The prior self-hosted variant remains on the self-hosted-v2 branch.
