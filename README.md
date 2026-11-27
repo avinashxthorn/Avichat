@@ -1,27 +1,23 @@
-# AviChat
+# AviChat 2 — self-hosted private video calls
 
-Private two-person native Android video calling and movie-night screen sharing. No messaging, database, or media storage.
+Native Android, own media server, no LiveKit Cloud, Firebase, Supabase, Cloudflare Workers, external API account or database. Uses open-source LiveKit WebRTC server and Android library, not direct P2P.
+
+## One-time setup
+You need a Linux PC/server with Docker Compose v2, Python 3, reachable public IPv4 and DNS hostname pointing to that IP. A home connection behind carrier-grade NAT cannot normally host this without a reachable relay. A VPS, electricity and bandwidth can cost money. Choose a host near both users.
+
+Clone repository and run in server directory:
+```sh
+python3 setup.py YOUR_DNS_HOSTNAME YOUR_PUBLIC_IPV4
+docker compose up -d
+docker compose logs --tail=100
+```
+Host/router/cloud firewall: allow inbound TCP 80,443 (TLS), TCP 7881 (ICE fallback), UDP 3478 (TURN/STUN), UDP 50000–50100 (media). Keep TCP 7880 and 8090 inaccessible publicly. Restrict SSH. Caddy obtains a public TLS certificate. TURN/TLS is not included, so restrictive networks may fail. Check https://YOUR_DNS_HOSTNAME/health for admission health; test media with two devices. Generated credentials are excluded from Git; protect server/private/. Do not rerun setup over an existing config.
 
 ## APK
-Open **Actions → Build AviChat APK → latest successful run → AviChat-Android**. Extract the APK and install on both Android 10+ phones. This is a debug APK for personal testing, not a production release. Alternatively use JDK 17, Android SDK 36 and Gradle 8.13, then run `gradle :app:assembleDebug`.
-
-## Quick test (no token backend)
-1. Create a project at https://cloud.livekit.io/ and copy its WSS project URL.
-2. Generate **two distinct participant tokens for the same room**, with unique identities and permission to publish and subscribe (LiveKit CLI or Cloud token generator).
-3. In AviChat choose Advanced: use a room token. Enter the URL and a different token on each phone.
-4. Join on both phones. Use Share screen + sound, then approve Android screen capture.
-
-## Permanent private access codes (optional, no database)
-Deploy backend/worker.mjs as a Cloudflare Worker, using Wrangler from backend/ or the dashboard. Configure these as Worker secrets, never in Git or APK:
-- LIVEKIT_URL (wss:// project address)
-- LIVEKIT_API_KEY and LIVEKIT_API_SECRET (server credentials)
-- PERSON_A_CODE and PERSON_B_CODE (different random 32+ character secrets)
-- ROOM_NAME (random private room identifier)
-
-For CLI deployment, run `npx wrangler deploy` in backend, and `npx wrangler secret put VARIABLE_NAME` for each secret. Redeploy if necessary. In the app use the HTTPS Worker URL on both phones and the appropriate private code. Tokens last an hour for joining; connected calls may continue. Rotate the codes if exposed. Enable rate limiting on the endpoint for public deployment. Fixed identities restrict the Worker-issued tokens to two identities; joining from a second device using the same code can displace the first device. The media service is not configured automatically.
+GitHub Actions → latest successful Build AviChat APK → AviChat-Android artifact. Extract and install debug APK on both Android 10+ phones. Open server/private/pairing.txt on your host. Enter the server URL and distinct access codes on the two phones. Both use the same separate encryption key, generated locally e.g. python3 -c 'import secrets; print(secrets.token_urlsafe(32))'. Exchange privately, do not store it on server. Tokens are generated automatically and expire after 15 minutes for joining. No API account setup. Both open the app and join; no incoming call push ringing.
 
 ## Media
-Adaptive WebRTC bitrate and simulcast; 720p/30 camera and up to 1080p/30 screen capture targets, dependent on actual bandwidth, device, OS and codec. Screen audio is mixed with microphone using Android 10+ playback capture; mute all mutes both. Use headphones for less echo. Screen content and audio blocked by DRM or source-app restrictions cannot be shared. Native full-screen viewer, camera preview, camera flip, reconnect status, and foreground call service. No incoming-call push ringing in this room-based initial release. No E2EE key exchange; WebRTC transport encryption is not end-to-end encryption across an SFU.
+720p/30 camera, 1080p/30 screen targets, adaptive bitrate and reconnect, internal audio where Android permits, full-screen view, mute and camera controls. Shared key enables SDK frame encryption; not independently audited. No recordings. DRM-protected media may not capture. Actual quality depends on bandwidth, host location and device. Test on two physical devices including rotation, screen sound, reconnection, wrong encryption keys and long calls. This deployment has not yet been tested on a live host.
 
-## Device checks before relying on the app
-Test both devices on Wi-Fi and mobile data, join/leave and reconnect, microphone/camera toggles, screen rotation, screen sharing with an unprotected local video, internal sound and voice mixing, stop sharing from Android notification, and resource cleanup. Actual quality and long-call reliability require physical device testing. 
+## Maintenance
+docker compose logs -f; docker compose down; docker compose up -d. Update pinned images after review. No Redis necessary for single node.

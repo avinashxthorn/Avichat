@@ -18,6 +18,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import io.livekit.android.LiveKit
 import io.livekit.android.RoomOptions
+import io.livekit.android.e2ee.E2EEOptions
 import io.livekit.android.audio.ScreenAudioCapturer
 import io.livekit.android.events.RoomEvent
 import io.livekit.android.events.collect
@@ -53,6 +54,7 @@ class MainActivity : ComponentActivity() {
     private var manual = false
     private lateinit var endpoint: EditText
     private lateinit var credential: EditText
+    private lateinit var encryptionKey: EditText
     private lateinit var status: TextView
     private lateinit var join: Button
     private lateinit var progress: ProgressBar
@@ -130,14 +132,16 @@ class MainActivity : ComponentActivity() {
         body.addView(text("Your favorite\nperson.\nOne tap away.", 38, ink, true)); gap(body, 12)
         body.addView(text("Private video calls and shared movie nights, without a messaging inbox.", 16, muted)); gap(body, 25)
         body.addView(text(if (manual) "CONNECT WITH A ROOM TOKEN" else "CONNECT TO YOUR PRIVATE ROOM", 12, violet, true)); gap(body, 10)
-        endpoint = field(if (manual) "wss://your-project.livekit.cloud" else "https://your-token-endpoint.workers.dev")
+        endpoint = field(if (manual) "wss://your-project.livekit.cloud" else "https://your-own-server.example.com/join")
         endpoint.setText(prefs.getString(if (manual) "server" else "endpoint", ""))
         body.addView(endpoint, LinearLayout.LayoutParams(-1, dp(56))); gap(body, 10)
         credential = field(if (manual) "Participant access token" else "Your private access code", true)
-        body.addView(credential, LinearLayout.LayoutParams(-1, dp(56))); gap(body, 14)
+        body.addView(credential, LinearLayout.LayoutParams(-1, dp(56))); gap(body, 10)
+        encryptionKey = field("Shared encryption key (32+ characters)", true)
+        body.addView(encryptionKey, LinearLayout.LayoutParams(-1, dp(56))); gap(body, 14)
         join = button("Join video call", violet, bg) {
             if (connecting?.isActive == true) return@button
-            if (endpoint.text.isNullOrBlank() || credential.text.isNullOrBlank()) { setHomeStatus("Enter your connection details."); return@button }
+            if (endpoint.text.isNullOrBlank() || credential.text.isNullOrBlank() || encryptionKey.text.toString().trim().length < 32) { setHomeStatus("Enter server, access code and shared encryption key (32+ characters)."); return@button }
             if (allowed()) connect() else permissions.launch(arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO))
         }
         body.addView(join, LinearLayout.LayoutParams(-1, dp(56))); gap(body, 8)
@@ -146,7 +150,7 @@ class MainActivity : ComponentActivity() {
         status = text(message, 14, muted); status.gravity = Gravity.CENTER
         body.addView(status); gap(body, 10)
         body.addView(button(if (manual) "Use private access code instead" else "Advanced: use a room token") { if (connecting?.isActive != true) { manual = !manual; showHome() } }, LinearLayout.LayoutParams(-1, dp(48)))
-        gap(body, 16); body.addView(text("No chat history or movie files are stored. A room server is required.", 12, muted))
+        gap(body, 16); body.addView(text("No accounts or recordings. Connect to your own AviChat server.", 12, muted))
         scroll.addView(body); setContentView(scroll)
     }
     private fun allowed() = listOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO).all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
@@ -168,6 +172,7 @@ class MainActivity : ComponentActivity() {
     private fun connect() {
         val address = endpoint.text.toString().trim(); val secret = credential.text.toString().trim()
         val useManual = manual
+        val privateKey = encryptionKey.text.toString().trim()
         join.isEnabled = false; progress.visibility = View.VISIBLE
         setHomeStatus("Establishing secure connection…")
         connecting = lifecycleScope.launch {
@@ -175,9 +180,9 @@ class MainActivity : ComponentActivity() {
                 val (url, token) = if (useManual) address to secret else fetchAccess(address, secret)
                 require(url.startsWith("wss://")) { "A secure wss:// media server is required." }
                 prefs.edit().putString(if (useManual) "server" else "endpoint", address).apply()
-                credential.text.clear()
+                credential.text.clear(); encryptionKey.text.clear()
                 val active = LiveKit.create(applicationContext, RoomOptions(
-                    adaptiveStream = true, dynacast = true,
+                    adaptiveStream = true, dynacast = true, e2eeOptions = E2EEOptions(sharedKey = privateKey),
                     videoTrackCaptureDefaults = LocalVideoTrackOptions(captureParams = VideoCaptureParameter(1280, 720, 30)),
                     videoTrackPublishDefaults = VideoTrackPublishDefaults(videoEncoding = VideoEncoding(1_800_000, 30)),
                     screenShareTrackCaptureDefaults = LocalVideoTrackOptions(isScreencast = true, captureParams = VideoCaptureParameter(1920, 1080, 30, false)),
