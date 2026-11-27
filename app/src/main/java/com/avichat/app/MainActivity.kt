@@ -104,9 +104,7 @@ class MainActivity : ComponentActivity() {
     private var pairingFailure=false
     private var shareCodeReceived=false
     private var viewReady=false
-    private var incomingCode:String?=null
     private var incomingDialog:android.app.AlertDialog?=null
-    private lateinit var importHint:TextView
     private val white=Color.WHITE
     private val callBg=Color.parseColor("#0C1421")
     private val callPanel=Color.parseColor("#273447")
@@ -114,6 +112,9 @@ class MainActivity : ComponentActivity() {
     private val permissions=registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         val work=permissionAction; permissionAction=null
         if(allowed()) work?.invoke() else if(::status.isInitialized) status.text="Camera and microphone permissions are needed."
+    }
+    private val invitePicker=registerForActivityResult(ActivityResultContracts.OpenDocument()){ uri ->
+        if(uri!=null)handleIncoming(Intent(Intent.ACTION_VIEW,uri))
     }
     private val projection=registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val data=result.data
@@ -238,18 +239,23 @@ class MainActivity : ComponentActivity() {
         scroll.addView(body);setContentView(scroll)
     }
     private fun joinOptions(){
-        val clip=extractCode(clipboardText())
-        if(clip.startsWith("AV3.")){pasteDialog(false){code->withPermissions{begin("answer",code,localOnlySetting)}};return}
         android.app.AlertDialog.Builder(this).setTitle("Join a call")
-            .setMessage("Open the invitation file your partner sent you. Or paste their invitation.")
-            .setPositiveButton("Paste invitation"){_,_->pasteDialog(false){code->withPermissions{begin("answer",code,localOnlySetting)}}}
-            .setNegativeButton("Close",null).show()
+            .setMessage("Choose the invitation your partner sent you.")
+            .setPositiveButton("Open invitation"){_,_->invitePicker.launch(arrayOf("*/*"))}
+            .setNeutralButton("Paste instead"){_,_->pasteDialog(false){code->withPermissions{begin("answer",code,localOnlySetting)}}}
+            .setNegativeButton("Cancel",null).show()
+    }
+    private fun replyOptions(){
+        android.app.AlertDialog.Builder(this).setTitle("Open their reply")
+            .setMessage("Choose the reply file your partner sent back.")
+            .setPositiveButton("Open reply"){_,_->invitePicker.launch(arrayOf("*/*"))}
+            .setNeutralButton("Paste instead"){_,_->pasteDialog(true){answer->acceptReply(answer)}}
+            .setNegativeButton("Cancel",null).show()
     }
     private fun shareInvitation(){
         if(localCode.isBlank())return
         try{
             val directory=File(cacheDir,"invitations").apply{mkdirs()}
-            directory.listFiles()?.forEach{it.delete()}
             val file=File(directory,if(role=="offer")"AviChat-invitation.avichat" else "AviChat-reply.avichat")
             file.writeText(localCode,Charsets.UTF_8)
             val uri=FileProvider.getUriForFile(this,packageName+".invites",file)
@@ -274,6 +280,7 @@ class MainActivity : ComponentActivity() {
                 }?:error("Cannot read invitation")
                 bytes
             }else intent.getStringExtra(Intent.EXTRA_TEXT)?:error("No invitation")
+            require(text.length<=150000){"Invitation too large"}
             val code=extractCode(text)
             val type=if(pc!=null&&role=="offer"&&!responseApplied)"answer" else "offer"
             val data=Pairing.decode(code,type)
@@ -312,7 +319,7 @@ class MainActivity : ComponentActivity() {
         generation++;val id=generation
         role=kind;session=offer?.session?:UUID.randomUUID().toString();localCode="";localReady=false;pendingType=""
         connected=false;camera=true;mic=true;front=true;sharing=false
-        status.text="Starting private connection…"
+        status.visibility=View.VISIBLE;status.text="Starting call…"
         startServiceForCall(false){
             if(id!=generation||isDestroyed)return@startServiceForCall
             try{
@@ -472,7 +479,7 @@ class MainActivity : ComponentActivity() {
         },48)
         pairingPanel.addView(outputBox,LinearLayout.LayoutParams(-1,-2))
         gap(pairingPanel,12)
-        responseButton=button("Paste reply",white,accent){if(!responseApplied)pasteDialog(true){answer->acceptReply(answer)}}.apply{visibility=View.GONE}
+        responseButton=button("Open reply",white,accent){if(!responseApplied)replyOptions()}.apply{visibility=View.GONE}
         wide(pairingPanel,responseButton,52);gap(pairingPanel,12)
         wide(pairingPanel,button("Cancel",Color.TRANSPARENT,red){leave()},48)
         val pairingScroll=ScrollView(this).apply{isFillViewport=true;addView(pairingPanel)}
