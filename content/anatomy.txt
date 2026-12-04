@@ -1,0 +1,94 @@
+@Thoracic limb|https://pressbooks.umn.edu/largeanimalanatomy/chapter/thoracic-limb-forelimb/
+Scapula|The flat bone at the proximal end of the thoracic limb that carries the glenoid cavity|Orient the lateral face by finding the scapular spine.
+Scapular spine|The conspicuous ridge of the lateral scapular face separating two fossae|It divides the lateral surface into supraspinous and infraspinous fossae.
+Supraspinous fossa|The depression cranial to the scapular spine|It accommodates the supraspinatus muscle.
+Infraspinous fossa|The depression caudal to the scapular spine|The infraspinatus muscle arises in this fossa.
+Subscapular fossa|The broad depression on the medial surface of the scapula|It is a site of origin of the subscapularis muscle.
+Glenoid cavity|The articular socket of the scapula for the humeral head|It is at the ventral angle and is part of the shoulder joint.
+Supraglenoid tubercle|The scapular projection cranial to the glenoid cavity that gives origin to biceps brachii|The biceps tendon passes distally toward the intertubercular groove.
+Acromion|The distal projection at the end of the scapular spine in the ox|A horse lacks the distinct acromion present in the ox.
+Humerus|The bone of the arm between the shoulder and elbow|The rounded proximal head faces the scapular glenoid cavity.
+Intertubercular groove|The proximal humeral channel traversed by the biceps brachii tendon|The groove lies between the humeral tubercles; the horse has an intermediate tubercle in this region.
+Humeral head|The spherical proximal articular surface of the humerus|It articulates with the glenoid cavity to form the shoulder joint.
+Olecranon fossa|The depression on the distal caudal humerus that receives the anconeal region of the ulna|Find it by looking at the caudal side of the distal humerus.
+Radius|The main weight-bearing long bone of the antebrachium in the horse and ox|Its proximal end articulates with the humerus at the elbow.
+Ulna|The antebrachial bone carrying the olecranon|Its degree of development and fusion with the radius varies by species.
+Olecranon|The proximal projection of the ulna forming the point of the elbow|It provides leverage and an insertion for the triceps brachii.
+Carpus|The group of small bones between the radius and the metacarpus|It contains proximal and distal rows of carpal bones.
+Accessory carpal bone|The palpable carpal projection on the palmar side of the wrist region|It stands out from the other carpal bones and aids orientation in a practical spot.
+Metacarpal cannon bone|The long fused third and fourth metacarpals of the bovine forelimb|It is a paired-digit structure distally, unlike the main third metacarpal in the horse.
+Horse splint bones|The reduced second and fourth metacarpals alongside the horse cannon bone|These flank the large third metacarpal.
+Proximal phalanx|The first phalanx distal to a metacarpal head|In the horse it is also called the long pastern bone.
+Middle phalanx|The second phalanx of the digit|In the horse this is the short pastern bone.
+Distal phalanx|The final phalanx enclosed by the hoof in ungulates|It is also called the coffin bone in the horse.
+Proximal sesamoids|The paired bones on the palmar or plantar aspect of the fetlock of a functional digit|Their position distinguishes them from the navicular or distal sesamoid bone.
+Fetlock joint|The articulation between the metacarpus or metatarsus and the proximal phalanx|The proximal sesamoid bones participate in this region.
+Biceps brachii|The brachial muscle whose proximal tendon traverses the intertubercular groove|It flexes the elbow, and can extend the shoulder.
+Triceps brachii|The chief muscle group extending the elbow and inserting on the olecranon|Its long head crosses both the shoulder and elbow.
+Subscapularis|The muscle occupying the medial scapular fossa|Its tendon supports the medial aspect of the shoulder.
+Infraspinatus|The muscle named for its origin caudal to the scapular spine|Its tendon contributes to lateral shoulder stability.
+@Pelvic limb|https://vanat.ahc.umn.edu/ungDissect/
+Os coxae|The hip bone made from the ilium, ischium and pubis|The components meet in the acetabular region.
+Acetabulum|The bony socket for the head of the femur|It forms the socket of the coxofemoral joint.
+Ilium|The craniodorsal component of the os coxae|Its expanded wing is recognizable on a dry pelvic specimen.
+Ischium|The caudal component of the os coxae that bears the ischiatic tuber|The ischiatic tuber is a useful external bony landmark.
+Pubis|The pelvic component forming the cranial ventral floor and part of the obturator foramen margin|It helps form the pelvic symphysis.
+Obturator foramen|The large gap bounded by the pubis and ischium|Find it ventral to the acetabulum in the intact pelvis.
+Femur|The thigh bone with a proximal head and distal condyles|The proximal head articulates with the acetabulum.
+Greater trochanter|The large lateral proximal femoral projection visible beside the head and neck|It serves as a major gluteal muscle attachment.
+Femoral trochlea|The distal cranial groove and bounding ridges for movement of the patella|It contrasts with the weight-bearing femoral condyles on the distal end.
+Patella|The sesamoid bone that articulates with the femoral trochlea|It lies in the extensor apparatus of the stifle.
+Tibial tuberosity|The prominent cranial projection on the proximal tibia where the patellar ligament attaches|This landmark helps establish the cranial side of the dry tibia.
+Tibia|The main weight-bearing bone of the crus between stifle and hock|Its proximal condyles articulate with the femoral condyles.
+Fibula|The bone lateral to the tibia that is reduced in horses and cattle|Identify the degree of reduction using a species-specific specimen.
+Talus|The tarsal bone that articulates proximally with the distal tibia|Its trochlea is important for flexion and extension of the hock.
+Calcaneus|The tarsal bone whose tuber forms the point of the hock|The tuber receives the common calcaneal tendon.
+Stifle joint|The joint region containing femorotibial and femoropatellar articulations|It is the veterinary equivalent of the knee region.
+Gastrocnemius|The caudal crural muscle with a strong contribution to the common calcaneal tendon|It extends the hock and flexes the stifle.
+Quadriceps femoris|The thigh muscle group whose tendon acts through the patella to extend the stifle|Its action is opposed by stifle flexors.
+@Axial and visceral anatomy|https://vanat.ahc.umn.edu/ungDissect/
+Atlas|The first cervical vertebra with broad wings and no typical spinous process|It articulates cranially with the occipital condyles.
+Axis|The second cervical vertebra that bears the dens|Its articulation with the atlas permits rotation of the head.
+Dens|The cranially directed projection of the axis serving as the pivot of the atlantoaxial joint|It is a useful feature for differentiating the axis from other cervical vertebrae.
+Thoracic vertebra|A vertebra characterized by rib facets and usually a prominent spinous process|Rib attachment identifies this region more reliably than overall size.
+Lumbar vertebra|A vertebra with prominent transverse processes from the region between thorax and sacrum|It does not bear the rib articulation of a thoracic vertebra.
+Sacrum|The fused vertebral unit that articulates with the ilia|It transmits loading from the axial skeleton to the pelvis.
+Sternum|The ventral midline bony segment series of the thorax|Costal cartilages meet the sternum directly at sternal ribs.
+Diaphragm|The musculotendinous partition separating the thorax and abdomen|Its active contraction increases thoracic volume during inspiration.
+Left atrium|The upper cardiac chamber that receives pulmonary venous blood|Blood leaves it through the left atrioventricular valve.
+Right atrium|The cardiac chamber receiving systemic venous blood|It directs blood into the right ventricle.
+Pulmonary trunk|The great vessel carrying blood away from the right ventricle toward the lungs|It divides into the major pulmonary arteries.
+Trachea|The airway supported by cartilaginous rings between the larynx and major bronchi|Its opening must remain patent during changes in pressure.
+Mandible|The bone forming the lower jaw|The mandibular condyle participates in the temporomandibular joint.
+@Tissues and development|https://openstax.org/books/anatomy-and-physiology-2e/pages/4-1-types-of-tissues
+Epithelium|The tissue class lining surfaces and cavities and forming glands|Epithelial cells generally form closely apposed sheets supported by a basement membrane.
+Connective tissue|The tissue class with cells separated by appreciable extracellular matrix|It includes bone, cartilage, blood and several forms of fibrous tissue.
+Muscle tissue|The tissue class specialized for contraction and force generation|Skeletal, smooth and cardiac muscle differ in structure and control.
+Nervous tissue|The tissue class specialized for communication and information processing|It includes signaling neurons and supporting glial cells.
+Ectoderm|The embryonic germ layer that forms the epidermis and nervous system|It is the outer germ layer established during early development.
+Mesoderm|The embryonic germ layer that gives rise to most muscle and connective tissues|It contributes to skeletal and cardiovascular structures.
+Endoderm|The embryonic germ layer contributing much of the respiratory and digestive epithelial lining|Its derivatives include glandular epithelia associated with the gut.
+@Osteology and arthrology|https://openstax.org/books/anatomy-and-physiology-2e/pages/9-4-synovial-joints
+Long bone|A bone classified by its elongated shaft with expanded ends, as in the humerus|Classification depends on shape rather than the bone's absolute size.
+Flat bone|A thin, plate-like bone, such as the scapula or some bones of the skull vault|Flat bones can give muscles a broad attachment surface or shield organs.
+Irregular bone|A bone with complex shape that does not fit the long, short or flat categories|A vertebra is a standard example.
+Sesamoid bone|A bone developing within a tendon, often near a joint|The patella is a large example in the stifle extensor mechanism.
+Synovial joint|An articulation characterized by a joint cavity and synovial fluid|Its articular surfaces and supporting structures determine permissible movements.
+Fibrous joint|An articulation in which the participating bones are united by fibrous connective tissue|Many skull sutures belong to this class.
+Cartilaginous joint|An articulation in which bones are united by cartilage rather than separated by a synovial cavity|The pelvic symphysis is an example.
+Articular cartilage|The smooth cartilage normally covering contacting bony surfaces in a synovial joint|It distributes load and provides a low-friction contact surface.
+Joint capsule|The enclosure surrounding a synovial joint and its cavity|It includes an external fibrous component and an internal synovial membrane at appropriate surfaces.
+Synovial membrane|The lining that produces the synovial fluid and does not cover articular cartilage|Its fluid lubricates and helps nourish avascular articular cartilage.
+@Cranial nerves|https://openstax.org/books/anatomy-and-physiology-2e/pages/13-4-the-peripheral-nervous-system
+Olfactory nerve|Cranial nerve I, mediating smell|It is assigned the first Roman numeral in the standard cranial nerve sequence.
+Optic nerve|Cranial nerve II, carrying information from the retina|Its fibers carry visual information toward the brain.
+Oculomotor nerve|Cranial nerve III, innervating most extraocular muscles and supplying pupillary constrictor pathways|Not all external eye muscles receive their motor supply from this nerve.
+Trochlear nerve|Cranial nerve IV, supplying the dorsal oblique eye muscle of domestic mammals|This muscle is termed the superior oblique in human anatomy.
+Trigeminal nerve|Cranial nerve V, conveying much facial sensation and motor input to muscles of mastication|Its mandibular division carries the motor component that activates major chewing muscles.
+Abducens nerve|Cranial nerve VI, supplying the lateral rectus and, in domestic mammals, the retractor bulbi|It controls lateral movement of the eyeball through the lateral rectus.
+Facial nerve|Cranial nerve VII, supplying muscles of facial expression|Facial expression and mastication are not supplied by the same cranial motor nerve.
+Vestibulocochlear nerve|Cranial nerve VIII, carrying input related to hearing and equilibrium|Its vestibular and cochlear components have distinct sensory roles.
+Glossopharyngeal nerve|Cranial nerve IX, contributing sensation and taste from the caudal tongue and pharyngeal function|It also carries sensory information associated with the carotid region.
+Vagus nerve|Cranial nerve X, supplying important parasympathetic fibers to thoracic and abdominal viscera|It also participates in laryngeal and pharyngeal motor control.
+Accessory nerve|Cranial nerve XI, providing motor supply to selected neck and shoulder muscles|It has a prominent spinal contribution.
+Hypoglossal nerve|Cranial nerve XII, supplying most tongue muscles|Its motor role is separate from sensory and taste pathways.

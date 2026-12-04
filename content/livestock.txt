@@ -1,0 +1,82 @@
+@Husbandry vocabulary and records|https://vci.dahd.gov.in/sites/default/files/IVPR/MSVE-Gazette-2016.pdf#page=110
+Cow|A mature female bovine that has already calved|A female bovine before her first calving is described as a heifer.
+Heifer|A young female bovine before first calving|This term identifies a rearing class, not a cattle breed.
+Bull|An intact adult male bovine|Castrated males are classified differently.
+Steer|A male bovine castrated before sexual maturity, especially in beef production|It should not be identified as an intact breeding bull.
+Ewe|A mature female sheep|The corresponding male breeding animal is a ram.
+Ram|An intact male sheep|A young sheep is a lamb.
+Doe|An adult female goat|The name may also be used for females of some other species; here the context is goats.
+Buck|An intact adult male goat|A castrated male goat is a wether.
+Sow|An adult female pig that has already farrowed|A female not yet farrowed is a gilt.
+Gilt|A female pig before her first litter|Reproductive history distinguishes a gilt from a sow.
+Boar|An intact adult male pig|Use the term in breeding and herd records.
+Farrowing|The act of giving birth in pigs|It is distinct from weaning, which follows lactation.
+Lambing|The act of giving birth in sheep|The livestock term depends on the species.
+Kidding|The act of giving birth in goats|Prepare a clean maternity environment for the doe.
+Calving|The act of giving birth in cattle|Record the date and outcome in the herd register.
+Weaning|The transition away from depending on maternal milk or milk replacer|Readiness depends on species, health, and intake of solid feed.
+Creep feeding|Feeding supplemental feed to young livestock in an area adults cannot enter|Restricting access prevents dams consuming the young animals' ration.
+Dry period|The nonlactating interval before the next calving in a managed dairy cycle|It allows mammary renewal and preparation for the next lactation.
+Lactation|The period during which a dam produces milk after parturition|It is tracked separately from the nonlactating dry period.
+Lactation yield|Total milk produced across a specified lactation interval|Record the period and units so records can be compared accurately.
+Calving interval|Elapsed time from one calving to the next for a cow|Both calving dates must be known to calculate it.
+Service record|The farm record documenting mating or insemination dates and relevant identification|It can be used with later pregnancy and calving information.
+Pedigree record|The record of an animal's identified ancestors|It supports selection and avoidance of unwanted close matings.
+Individual animal identification|The practice of assigning a stable unique identity to each animal|A consistent ID links health, breeding, and production data.
+Quarantine|Separation and observation of newly arrived or potentially exposed animals|It helps prevent introductions before mixing groups.
+Isolation|Separation of animals that are sick or suspected to be infected from the healthy group|Use it to reduce direct and indirect spread within the herd.
+@Dairy calves|https://extension.umn.edu/agriculture/animals-and-livestock/dairy/pre-weaning-calf-health
+Colostrum|The first secretion of the mammary gland after parturition, rich in antibodies|Timely consumption supports immunity in the newborn calf.
+Passive transfer|Protection acquired by the calf by absorbing maternal antibodies after birth|It is not the same as the calf mounting its own active immune response.
+Immunoglobulin G|The principal antibody typically measured in bovine colostrum quality assessments|It is abbreviated IgG.
+Brix refractometer|A practical instrument used as an indirect estimate of colostrum quality|The reading estimates total soluble solids rather than measuring individual antibodies directly.
+Calf starter|A palatable solid ration offered to support rumen development before weaning|Its consumption is an important indicator of readiness for milk withdrawal.
+Milk replacer|A formulated liquid feeding substitute for whole milk in a calf program|Follow a consistent product preparation and feeding plan.
+Scours|A farm term for diarrhea in calves|Loss of fluid and electrolytes is the immediate concern.
+Navel care|Hygiene and observation of the umbilical stump of a newborn calf|Keeping the maternity and calf areas clean reduces environmental contamination.
+@Dairy herd monitoring|https://extension.umn.edu/agriculture/animals-and-livestock/dairy/transition-dairy-cows
+Body condition scoring|Standardized assessment of an animal's body fat reserves using visible and palpable landmarks|Track changes at comparable stages of the production cycle.
+Transition cow|A dairy cow in the period around calving when nutrition and physiology change rapidly|Both late gestation and early lactation deserve close monitoring.
+Negative energy balance|The state in which energy output exceeds dietary energy intake|Early-lactation cows may mobilize body reserves when intake lags demand.
+Ketosis|The metabolic disorder characterized by excessive accumulation of ketone bodies, often in early lactation|Monitoring and appropriate feeding protocols depend on herd and veterinarian guidance.
+Milk fever|The common name for clinical periparturient hypocalcemia in dairy cows|The name is historical; the defining problem is low blood calcium.
+Dry matter intake|The amount of feed consumed after excluding its water content|Comparisons on a dry-matter basis avoid distortion by moisture differences.
+@Poultry systems and management|https://extension.psu.edu/raising-small-flock-poultry
+Pullet|A young female chicken before maturity or entry into the laying flock|It should not be confused with a mature hen.
+Cockerel|A young male chicken|A mature male chicken can be called a cock or rooster.
+Broiler|A chicken reared primarily for meat production|Its management targets differ from a layer enterprise.
+Layer|A chicken kept primarily for egg production|Egg output, shell quality, health, and condition are monitored.
+Deep litter|A floor housing system in which birds are kept over a managed layer of absorbent bedding|The litter must remain in good condition rather than become moist and compacted.
+Biosecurity|The coordinated practices intended to prevent entry or spread of disease agents|Controlled access, sanitation, and separating groups are common approaches.
+Ventilation|Managed exchange of indoor and outdoor air in livestock housing|It removes moisture, gases and heat; avoid directing uncomfortable drafts at young birds.
+Stocking density|The number or live mass of animals per unit usable area|Use a consistent area measure and interpret it with welfare and facility constraints.
+@Poultry brooding|https://extension.psu.edu/brooding-of-domestic-fowl
+Brooding|Care of newly hatched birds including provision of suitable warmth and access to feed and water|Observe chick distribution and behavior rather than relying only on a thermometer.
+Draft|An undesirable direct flow of cold air at chick level|Sufficient ventilation should still be maintained without chilling chicks.
+Chick guard|A temporary ring or barrier that holds young chicks near heat, feed and water|It can help reduce trapping and piling in corners.
+Brooder|An apparatus or area providing supplemental warmth for young birds|Heat, chick behavior, and safe access to resources should be checked together.
+Brooder litter|Absorbent bedding provided on the brooding floor|Dry bedding helps keep chicks comfortable and supports hygiene.
+Chick huddling|Crowding of chicks together beneath a heat source in a cold brooder|Compare it with even distribution and with retreat from excessive heat.
+Chicks retreating from the heat|A distribution pattern in which chicks avoid the warmest area|Check for excess brooder heat and ensure birds can reach water.
+@Poultry hatching and eggs|https://extension.psu.edu/animals-and-livestock/poultry/reproduction-and-genetics
+Incubation|Providing suitable conditions for an embryo to develop inside a fertile egg|Temperature, moisture, ventilation and turning are controlled as appropriate for species and stage.
+Candling|Examining an egg's inside by viewing transmitted light|During incubation it helps assess development rather than directly measure embryo growth rate.
+Egg turning|Changing an incubating egg's orientation during the appropriate stages|Turning is usually stopped near hatching according to the incubation protocol.
+Hatchability|The percentage of a stated denominator of eggs that yield hatched chicks|Always distinguish eggs set from fertile eggs as the denominator.
+Fertility percentage|Percentage of eggs set that are fertile|It is not interchangeable with hatchability because not all fertile eggs hatch.
+@Housing, milk hygiene and daily work|https://vci.dahd.gov.in/sites/default/files/IVPR/MSVE-Gazette-2016.pdf#page=110
+Loose housing|A system where cattle can move between common resting, feeding and watering areas|It differs from continuously tying each animal at a fixed stall.
+Tie stall|A dairy housing arrangement where each cow is tethered at an assigned stall|Facility design must still permit adequate resting space and access to resources.
+Maternity pen|The area intended for parturition and immediate dam-neonate care|Remove contamination and provide clean dry bedding before the next use.
+Feed bunk|The trough or feeding face where a group accesses its ration|Adequate access reduces crowding at feeding.
+Grooming|Routine care of coat and skin to maintain cleanliness and inspect the animal|It can reveal injuries, dirt accumulation or external parasites.
+Milking hygiene|The routine of keeping udders, hands, equipment and milk-contact surfaces clean during milking|It supports milk quality and reduces contamination.
+Forestripping|Expressing and observing the first streams of milk before main milking|Abnormal flakes or watery milk can be noticed during this step.
+Teat dipping|Applying an appropriate disinfectant to the teat surface as part of a milking hygiene routine|Correct coverage and product handling matter.
+Milk filter|A physical barrier used to remove visible debris at milk collection|It does not disinfect milk or make contaminated milk safe.
+Udder|The compound mammary organ of the dairy cow|It has four quarters with separate outlets.
+Feed conversion ratio|The units of feed consumed per unit of stated production output|Specify the product and units before comparing values.
+Ration|A feed allowance specified for an animal or group over a defined period|It should match physiological stage and production needs.
+Fodder|Plant material grown or harvested for feeding livestock|The word can refer to material fed fresh or conserved.
+Silage|High-moisture forage preserved by fermentation under low-oxygen conditions|Maintaining an effective seal helps limit spoilage.
+Hay|Forage conserved primarily through drying|Suitable moisture control reduces storage spoilage.

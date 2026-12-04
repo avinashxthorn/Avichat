@@ -1,9 +1,6 @@
 .gradle/
-.idea/
-local.properties
 **/build/
+out/
+local.properties
 *.jks
 *.keystore
-.env
-.dev.vars
-node_modules/
