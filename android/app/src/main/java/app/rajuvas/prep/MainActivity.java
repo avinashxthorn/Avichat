@@ -19,7 +19,7 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         view = new WebView(this);
-        view.setBackgroundColor(Color.rgb(247,246,242));
+        view.setBackgroundColor(Color.rgb(241,243,246));
         if (Build.VERSION.SDK_INT >= 30) {
             view.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
                 @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {

@@ -1,4 +1,4 @@
-/* Bovine osteology spotter. Museum render attribution: specimens/credits.html. */
+/* Bovine osteology spotter. Per-specimen attributions: specimens/credits.html. */
 globalThis.SPOT_CREDITS = [
   {
     "title": "Skelet jonge koe | Skeleton young cow (800–1000)",
@@ -15,6 +15,14 @@ globalThis.SPOT_CREDITS = [
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
     "changes": "Individual bone segmentation supplied by Vet Atlas."
+  },
+  {
+    "title": "Virginia Tech Virtual Animal Project | Bovine osteology",
+    "source": "https://github.com/VT-ARIES/Anatomy",
+    "creator": "Virginia Tech Virtual Animal Project / VT-ARIES",
+    "license": "CC BY-NC-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "changes": "Bovine scapula, humerus, and femur teaching meshes. Adapted from GLBs published by JorgeTAC; recentered, rotated, and quantized for offline viewing and re-rendered as still images."
   }
 ];
 globalThis.SPOT_BANK = [
@@ -27,12 +35,12 @@ globalThis.SPOT_BANK = [
     "image": "specimens/scapula.webp",
     "model": "scapula",
     "notes": "The spine separates the supraspinous and infraspinous fossae. The glenoid cavity articulates with the humeral head.",
-    "sourceTitle": "Skelet jonge koe | Skeleton young cow (800–1000)",
-    "sourceUrl": "https://sketchfab.com/3d-models/skelet-jonge-koe-skeleton-young-cow-800-1000-f35da42a9d0243d483b437646985f757",
-    "creator": "Archeologiemuseum Huis van Hilde and Kees Zwaan",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "changes": "Original scan of a 1.5–2-year-old heifer. This app uses isolated, recentered, partly simplified meshes and still renders."
+    "sourceTitle": "Virginia Tech Virtual Animal Project | Bovine osteology",
+    "sourceUrl": "https://github.com/VT-ARIES/Anatomy",
+    "creator": "Virginia Tech Virtual Animal Project / VT-ARIES",
+    "license": "CC BY-NC-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "changes": "Bovine scapula, humerus, and femur teaching meshes. Adapted from GLBs published by JorgeTAC; recentered, rotated, and quantized for offline viewing and re-rendered as still images."
   },
   {
     "id": "humerus",
@@ -43,12 +51,12 @@ globalThis.SPOT_BANK = [
     "image": "specimens/humerus.webp",
     "model": "humerus",
     "notes": "The head fits the glenoid cavity. The distal condyle participates in the elbow joint; the olecranon fossa is on its caudal aspect.",
-    "sourceTitle": "Skelet jonge koe | Skeleton young cow (800–1000)",
-    "sourceUrl": "https://sketchfab.com/3d-models/skelet-jonge-koe-skeleton-young-cow-800-1000-f35da42a9d0243d483b437646985f757",
-    "creator": "Archeologiemuseum Huis van Hilde and Kees Zwaan",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "changes": "Original scan of a 1.5–2-year-old heifer. This app uses isolated, recentered, partly simplified meshes and still renders."
+    "sourceTitle": "Virginia Tech Virtual Animal Project | Bovine osteology",
+    "sourceUrl": "https://github.com/VT-ARIES/Anatomy",
+    "creator": "Virginia Tech Virtual Animal Project / VT-ARIES",
+    "license": "CC BY-NC-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "changes": "Bovine scapula, humerus, and femur teaching meshes. Adapted from GLBs published by JorgeTAC; recentered, rotated, and quantized for offline viewing and re-rendered as still images."
   },
   {
     "id": "radius",
@@ -155,12 +163,12 @@ globalThis.SPOT_BANK = [
     "image": "specimens/femur.webp",
     "model": "femur",
     "notes": "The distal condyles articulate with the tibia. The patella articulates with the femoral trochlea.",
-    "sourceTitle": "Skelet jonge koe | Skeleton young cow (800–1000)",
-    "sourceUrl": "https://sketchfab.com/3d-models/skelet-jonge-koe-skeleton-young-cow-800-1000-f35da42a9d0243d483b437646985f757",
-    "creator": "Archeologiemuseum Huis van Hilde and Kees Zwaan",
-    "license": "CC BY-SA 4.0",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "changes": "Original scan of a 1.5–2-year-old heifer. This app uses isolated, recentered, partly simplified meshes and still renders."
+    "sourceTitle": "Virginia Tech Virtual Animal Project | Bovine osteology",
+    "sourceUrl": "https://github.com/VT-ARIES/Anatomy",
+    "creator": "Virginia Tech Virtual Animal Project / VT-ARIES",
+    "license": "CC BY-NC-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "changes": "Bovine scapula, humerus, and femur teaching meshes. Adapted from GLBs published by JorgeTAC; recentered, rotated, and quantized for offline viewing and re-rendered as still images."
   },
   {
     "id": "patella",

@@ -1,0 +1,100 @@
+Fieldbook microscope image credits
+Study captions and annotation overlays are separate from each image.
+
+histology/trachea.webp
+Trachea (mammal) histology cross-section low mag.png
+Magscope
+https://commons.wikimedia.org/wiki/File:Trachea_(mammal)_histology_cross-section_low_mag.png
+CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0
+Resized if needed and converted to WebP from the linked original. Annotations are separate from the image.
+
+histology/gut.webp
+Epithelial Tissues Simple Columnar Epithelium (27854453538).jpg
+Berkshire Community College Bioscience Image Library
+https://commons.wikimedia.org/wiki/File:Epithelial_Tissues_Simple_Columnar_Epithelium_(27854453538).jpg
+CC0 — https://creativecommons.org/publicdomain/zero/1.0/deed.en
+Resized if needed and converted to WebP from the linked original. Annotations are separate from the image.
+
+histology/kidney.webp
+Epithelial Tissues Simple Cuboidal Epithelium (41681552432).jpg
+Berkshire Community College Bioscience Image Library
+https://commons.wikimedia.org/wiki/File:Epithelial_Tissues_Simple_Cuboidal_Epithelium_(41681552432).jpg
+CC0 — https://creativecommons.org/publicdomain/zero/1.0/deed.en
+Resized if needed and converted to WebP from the linked original. Annotations are separate from the image.
+
+histology/strat-squam.webp
+Epithelial Tissues Stratified Squamous Epithelium (41994229312).jpg
+Berkshire Community College Bioscience Image Library
+https://commons.wikimedia.org/wiki/File:Epithelial_Tissues_Stratified_Squamous_Epithelium_(41994229312).jpg
+CC0 — https://creativecommons.org/publicdomain/zero/1.0/deed.en
+Resized if needed and converted to WebP from the linked original. Annotations are separate from the image.
+
+histology/compact-bone.webp
+Connective Tissue Compact Bone (39978305360).jpg
+Berkshire Community College Bioscience Image Library
+https://commons.wikimedia.org/wiki/File:Connective_Tissue_Compact_Bone_(39978305360).jpg
+CC0 — https://creativecommons.org/publicdomain/zero/1.0/deed.en
+Resized if needed and converted to WebP from the linked original. Annotations are separate from the image.
+
+histology/elastic-cartilage.webp
+Connective Tissue Elastic Cartilage (41812804042).jpg
+Berkshire Community College Bioscience Image Library
+https://commons.wikimedia.org/wiki/File:Connective_Tissue_Elastic_Cartilage_(41812804042).jpg
+CC0 — https://creativecommons.org/publicdomain/zero/1.0/deed.en
+Resized if needed and converted to WebP from the linked original. Annotations are separate from the image.
+
+histology/hyaline-cartilage.webp
+Connective Tissue Hyaline Cartilage (26989336477).jpg
+Berkshire Community College Bioscience Image Library
+https://commons.wikimedia.org/wiki/File:Connective_Tissue_Hyaline_Cartilage_(26989336477).jpg
+CC0 — https://creativecommons.org/publicdomain/zero/1.0/deed.en
+Resized if needed and converted to WebP from the linked original. Annotations are separate from the image.
+
+histology/adipose.webp
+Connective Tissue Adipose (41066512834).jpg
+Berkshire Community College Bioscience Image Library
+https://commons.wikimedia.org/wiki/File:Connective_Tissue_Adipose_(41066512834).jpg
+CC0 — https://creativecommons.org/publicdomain/zero/1.0/deed.en
+Resized if needed and converted to WebP from the linked original. Annotations are separate from the image.
+
+histology/muscle-skeletal.webp
+Skeletal Muscle Tissue.jpg
+Community College Bioscience
+https://commons.wikimedia.org/wiki/File:Skeletal_Muscle_Tissue.jpg
+CC0 — https://creativecommons.org/publicdomain/zero/1.0/deed.en
+Resized if needed and converted to WebP from the linked original. Annotations are separate from the image.
+
+histology/muscle-smooth.webp
+Smooth muscle tissue.jpg
+Juan Carlos Fonseca Mata
+https://commons.wikimedia.org/wiki/File:Smooth_muscle_tissue.jpg
+CC BY-SA 4.0 — https://creativecommons.org/licenses/by-sa/4.0
+Resized if needed and converted to WebP from the linked original. Annotations are separate from the image.
+
+histology/dog-ganglion.webp
+SFEC-2012-EXP-DOG-SPINAL GANGLION-H&E007.JPG
+Merlin-UK
+https://commons.wikimedia.org/wiki/File:SFEC-2012-EXP-DOG-SPINAL_GANGLION-H%26E007.JPG
+CC BY-SA 3.0 — https://creativecommons.org/licenses/by-sa/3.0
+Resized if needed and converted to WebP from the linked original. Annotations are separate from the image.
+
+histology/dog-jejunum.webp
+Dogjejunum40x2.jpg
+John Alan Elson
+https://commons.wikimedia.org/wiki/File:Dogjejunum40x2.jpg
+CC BY-SA 3.0 — https://creativecommons.org/licenses/by-sa/3.0
+Resized if needed and converted to WebP from the linked original. Annotations are separate from the image.
+
+histology/chicken-ovary.webp
+Basophilic, simple cuboidal epithelial cells lining intraovarian rete ovarii tubules distinct from the eosinophilic connective and smooth muscle tissue of the ovarian medulla. Chicken.png
+Apperson, K.D.; Bird, K.E.; Cherian, G.; Löhr, C.V.
+https://commons.wikimedia.org/wiki/File:Basophilic,_simple_cuboidal_epithelial_cells_lining_intraovarian_rete_ovarii_tubules_distinct_from_the_eosinophilic_connective_and_smooth_muscle_tissue_of_the_ovarian_medulla._Chicken.png
+CC BY 4.0 — https://creativecommons.org/licenses/by/4.0
+Resized if needed and converted to WebP from the linked original. Annotations are separate from the image.
+
+histology/muscle-cardiac.webp
+Muscle Tissue Intercalated Discs in Cardiac Muscle (27061943807).jpg
+Berkshire Community College Bioscience Image Library
+https://commons.wikimedia.org/wiki/File:Muscle_Tissue_Intercalated_Discs_in_Cardiac_Muscle_(27061943807).jpg
+CC0 — https://creativecommons.org/publicdomain/zero/1.0/deed.en
+Resized if needed and converted to WebP from the linked original. Annotations are separate from the image.

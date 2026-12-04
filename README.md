@@ -15,3 +15,9 @@ Study scope: [RAJUVAS BVSc & AH syllabus](https://rajuvas.ac.in/wp-content/uploa
 - [RAJUVAS LPM II, 2017 scan](https://elibrary.mjfveterinarycollege.org/public/images/question/1637910780.Livestock%20Production%20and%20Management%202nd%202017%20New.pdf)
 - [MJF practical manual catalogue](https://elibrary.mjfveterinarycollege.org/manuals)
 - [MJF Veterinary Physiology Practical Manual I](https://elibrary.mjfveterinarycollege.org/public/images/manuals/1717587306.VETERINARY%20PHYSIOLOGY%20VOLUME-%201st.pdf)
+
+## 1.1 release
+- Rebuilt the mobile navigation, home screen, and practical lab.
+- Added real microscope-image stations separately from gross anatomy specimens. Each slide is attributed at point of use and in the offline credits.
+- Replaced the original bone renderer with an offline Three.js viewer using the licensed bovine specimen geometry. The code and asset licenses remain separate; see `web/specimens/credits.html` and the bundled third-party notices.
+- Packaged as an in-place Android update for the APK distributed in chat. Existing progress is stored locally under the same application ID.
